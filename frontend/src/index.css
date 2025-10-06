@@ -1,0 +1,8 @@
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap");
+@import "tailwindcss";
+* {
+  font-family: "Outfit", sans-serif;
+}
+::-webkit-scrollbar {
+  display: none; /*A vertical scroll bar appears on the right when the content of a webpage is taller than its visible area. Hiding it means, allow scrolling, but you don’t show the scrollbar visually.*/
+}
