@@ -1,4 +1,3 @@
-import React from "react";
 import { Bell, Lock, Info, LogOut, X } from "lucide-react";
 import { imagesDummyData } from "../assets/assets";
 

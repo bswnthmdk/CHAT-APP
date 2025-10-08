@@ -7,11 +7,12 @@ import Sidebar from "../components/Sidebar";
 function HomePage() {
   const [selectedChat, setSelectedChat] = useState(null);
   const [showRightSidebar, setShowRightSidebar] = useState(false);
-  const [showLeftSidebar, setShowLeftSidebar] = useState(false);
+  const [showLeftSidebar, setShowLeftSidebar] = useState(false); // for mobile view
 
+  // function for selecting a chat
   const handleSelectChat = (user) => {
-    setSelectedChat(user);
-    setShowLeftSidebar(false);
+    setSelectedChat(user); // selects the chat of a user
+    setShowLeftSidebar(false); // close left sidebar on mobile after selecting a chat
   };
 
   return (
@@ -45,8 +46,8 @@ function HomePage() {
       `}
       >
         <Sidebar
-          onSelectChat={handleSelectChat}
-          selectedChatId={selectedChat?._id}
+          onSelectChat={handleSelectChat} // passing chat selectoion function
+          selectedChatId={selectedChat?._id} // passing id of selected chat's user
         />
       </div>
 
@@ -57,7 +58,7 @@ function HomePage() {
       <RightSidebar
         selectedChat={selectedChat}
         isOpen={showRightSidebar}
-        onClose={() => setShowRightSidebar(false)}
+        onClose={() => setShowRightSidebar(false)} //
       />
 
       {/* Right Sidebar Toggle Button */}
