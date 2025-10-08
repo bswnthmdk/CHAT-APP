@@ -1,12 +1,10 @@
 import React, { useState } from "react";
 import { Menu } from "lucide-react";
 import ChatBox from "../components/ChatBox";
-import RightSidebar from "../components/RightSidebar";
 import Sidebar from "../components/Sidebar";
 
 function HomePage() {
   const [selectedChat, setSelectedChat] = useState(null);
-  const [showRightSidebar, setShowRightSidebar] = useState(false);
   const [showLeftSidebar, setShowLeftSidebar] = useState(false); // for mobile view
 
   // function for selecting a chat
@@ -53,23 +51,6 @@ function HomePage() {
 
       {/* Chat Box */}
       <ChatBox selectedChat={selectedChat} />
-
-      {/* Right Sidebar */}
-      <RightSidebar
-        selectedChat={selectedChat}
-        isOpen={showRightSidebar}
-        onClose={() => setShowRightSidebar(false)} //
-      />
-
-      {/* Right Sidebar Toggle Button */}
-      {selectedChat && (
-        <button
-          onClick={() => setShowRightSidebar(!showRightSidebar)}
-          className="md:hidden fixed top-4 right-4 z-30 p-2 bg-white rounded-lg shadow-lg"
-        >
-          <Menu className="w-6 h-6 text-gray-600" />
-        </button>
-      )}
     </div>
   );
 }

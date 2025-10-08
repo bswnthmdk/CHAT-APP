@@ -1,8 +1,10 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Send, Smile, Phone, Video, MoreVertical, Image } from "lucide-react";
 import { messagesDummyData } from "../assets/assets";
+import RightSidebar from "./RightSidebar";
 
 function ChatBox({ selectedChat }) {
+  const [showRightSidebar, setShowRightSidebar] = useState(false);
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState(messagesDummyData);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -81,173 +83,187 @@ function ChatBox({ selectedChat }) {
   }
 
   return (
-    <div className="flex-1 flex flex-col bg-gradient-to-br from-purple-50 to-blue-50">
-      <div className="bg-white/90 backdrop-blur-sm border-b border-gray-200 p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <img
-                src={selectedChat.profilePic}
-                alt={selectedChat.fullName}
-                className="w-12 h-12 rounded-full object-cover"
-              />
-              <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
-            </div>
-            <div>
-              <h2 className="font-semibold text-gray-800">
-                {selectedChat.fullName}
-              </h2>
-              <p className="text-sm text-green-500">Online</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-              <Phone className="w-5 h-5 text-gray-600" />
-            </button>
-            <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-              <Video className="w-5 h-5 text-gray-600" />
-            </button>
-            <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-              <MoreVertical className="w-5 h-5 text-gray-600" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.map((msg) => {
-          const isSender = msg.senderId === currentUserId;
-          return (
-            <div
-              key={msg._id}
-              className={`flex ${isSender ? "justify-end" : "justify-start"}`}
-            >
+    <>
+      <div className="flex-1 flex flex-col bg-gradient-to-br from-purple-50 to-blue-50">
+        <div className="bg-white/90 backdrop-blur-sm border-b border-gray-200 p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
               <div
-                className={`flex gap-2 max-w-md ${
-                  isSender ? "flex-row-reverse" : "flex-row"
-                }`}
+                className="relative cursor-pointer hover:opacity-80 transition-opacity"
+                onClick={() => setShowRightSidebar(!showRightSidebar)}
               >
                 <img
-                  src={
-                    isSender
-                      ? "https://api.dicebear.com/7.x/avataaars/svg?seed=current"
-                      : selectedChat.profilePic
-                  }
-                  alt="Avatar"
-                  className="w-8 h-8 rounded-full object-cover flex-shrink-0"
+                  src={selectedChat.profilePic}
+                  alt={selectedChat.fullName}
+                  className="w-12 h-12 rounded-full object-cover"
                 />
-                <div>
-                  {msg.text && (
-                    <div
-                      className={`px-4 py-2 rounded-2xl ${
-                        isSender
-                          ? "bg-purple-500 text-white rounded-tr-none"
-                          : "bg-white text-gray-800 rounded-tl-none shadow-sm"
-                      }`}
-                    >
-                      <p className="text-sm">{msg.text}</p>
-                    </div>
-                  )}
-                  {msg.image && (
-                    <div className="mt-1">
-                      <img
-                        src={msg.image}
-                        alt="Sent"
-                        className="rounded-lg max-w-xs h-auto shadow-md"
-                      />
-                    </div>
-                  )}
-                  <p
-                    className={`text-xs text-gray-400 mt-1 ${
-                      isSender ? "text-right" : "text-left"
-                    }`}
-                  >
-                    {formatTime(msg.createdAt)}
-                  </p>
-                </div>
+                <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
+              </div>
+              <div>
+                <h2 className="font-semibold text-gray-800">
+                  {selectedChat.fullName}
+                </h2>
+                <p className="text-sm text-green-500">Online</p>
               </div>
             </div>
-          );
-        })}
-        <div ref={messagesEndRef} />
-      </div>
-
-      <div className="bg-white/90 backdrop-blur-sm border-t border-gray-200 p-4">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-          >
-            <Smile className="w-5 h-5 text-gray-600" />
-          </button>
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-          >
-            <Image className="w-5 h-5 text-gray-600" />
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleImageUpload}
-            className="hidden"
-          />
-          <input
-            type="text"
-            placeholder="Type a message..."
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyPress={(e) => e.key === "Enter" && handleSendMessage(e)}
-            className="flex-1 px-4 py-2.5 bg-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-          />
-          <button
-            onClick={handleSendMessage}
-            disabled={!message.trim()}
-            className="p-2.5 bg-purple-500 hover:bg-purple-600 disabled:bg-gray-300 disabled:cursor-not-allowed rounded-lg transition-colors"
-          >
-            <Send className="w-5 h-5 text-white" />
-          </button>
-        </div>
-
-        {showEmojiPicker && (
-          <div className="absolute bottom-20 left-4 bg-white rounded-lg shadow-lg border border-gray-200 p-4 w-64 z-50">
-            <p className="text-sm text-gray-600 mb-2">Quick Emojis</p>
-            <div className="grid grid-cols-8 gap-2">
-              {[
-                "😊",
-                "😂",
-                "❤️",
-                "👍",
-                "🎉",
-                "🔥",
-                "😎",
-                "🙌",
-                "😍",
-                "🤔",
-                "😅",
-                "👏",
-                "💯",
-                "✨",
-                "🎊",
-                "😢",
-              ].map((emoji) => (
-                <button
-                  key={emoji}
-                  onClick={() => {
-                    setMessage(message + emoji);
-                    setShowEmojiPicker(false);
-                  }}
-                  className="text-2xl hover:bg-gray-100 rounded p-1 transition-colors"
-                >
-                  {emoji}
-                </button>
-              ))}
+            <div className="flex items-center gap-2">
+              <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                <Phone className="w-5 h-5 text-gray-600" />
+              </button>
+              <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                <Video className="w-5 h-5 text-gray-600" />
+              </button>
+              <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                <MoreVertical className="w-5 h-5 text-gray-600" />
+              </button>
             </div>
           </div>
-        )}
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          {messages.map((msg) => {
+            const isSender = msg.senderId === currentUserId;
+            return (
+              <div
+                key={msg._id}
+                className={`flex ${isSender ? "justify-end" : "justify-start"}`}
+              >
+                <div
+                  className={`flex gap-2 max-w-md ${
+                    isSender ? "flex-row-reverse" : "flex-row"
+                  }`}
+                >
+                  <img
+                    src={
+                      isSender
+                        ? "https://api.dicebear.com/7.x/avataaars/svg?seed=current"
+                        : selectedChat.profilePic
+                    }
+                    alt="Avatar"
+                    className="w-8 h-8 rounded-full object-cover flex-shrink-0"
+                  />
+                  <div>
+                    {msg.text && (
+                      <div
+                        className={`px-4 py-2 rounded-2xl ${
+                          isSender
+                            ? "bg-purple-500 text-white rounded-tr-none"
+                            : "bg-white text-gray-800 rounded-tl-none shadow-sm"
+                        }`}
+                      >
+                        <p className="text-sm">{msg.text}</p>
+                      </div>
+                    )}
+                    {msg.image && (
+                      <div className="mt-1">
+                        <img
+                          src={msg.image}
+                          alt="Sent"
+                          className="rounded-lg max-w-xs h-auto shadow-md"
+                        />
+                      </div>
+                    )}
+                    <p
+                      className={`text-xs text-gray-400 mt-1 ${
+                        isSender ? "text-right" : "text-left"
+                      }`}
+                    >
+                      {formatTime(msg.createdAt)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          <div ref={messagesEndRef} />
+        </div>
+
+        <div className="bg-white/90 backdrop-blur-sm border-t border-gray-200 p-4">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            >
+              <Smile className="w-5 h-5 text-gray-600" />
+            </button>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            >
+              <Image className="w-5 h-5 text-gray-600" />
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="hidden"
+            />
+            <input
+              type="text"
+              placeholder="Type a message..."
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              onKeyPress={(e) => e.key === "Enter" && handleSendMessage(e)}
+              className="flex-1 px-4 py-2.5 bg-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+            />
+            <button
+              onClick={handleSendMessage}
+              disabled={!message.trim()}
+              className="p-2.5 bg-purple-500 hover:bg-purple-600 disabled:bg-gray-300 disabled:cursor-not-allowed rounded-lg transition-colors"
+            >
+              <Send className="w-5 h-5 text-white" />
+            </button>
+          </div>
+
+          {showEmojiPicker && (
+            <div className="absolute bottom-20 left-4 bg-white rounded-lg shadow-lg border border-gray-200 p-4 w-64 z-50">
+              <p className="text-sm text-gray-600 mb-2">Quick Emojis</p>
+              <div className="grid grid-cols-8 gap-2">
+                {[
+                  "😊",
+                  "😂",
+                  "❤️",
+                  "👍",
+                  "🎉",
+                  "🔥",
+                  "😎",
+                  "🙌",
+                  "😍",
+                  "🤔",
+                  "😅",
+                  "👏",
+                  "💯",
+                  "✨",
+                  "🎊",
+                  "😢",
+                ].map((emoji) => (
+                  <button
+                    key={emoji}
+                    onClick={() => {
+                      setMessage(message + emoji);
+                      setShowEmojiPicker(false);
+                    }}
+                    className="text-2xl hover:bg-gray-100 rounded p-1 transition-colors"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+
+      {/* Right Sidebar */}
+      {showRightSidebar && (
+        <RightSidebar
+          selectedChat={selectedChat}
+          isOpen={showRightSidebar}
+          onClose={() => setShowRightSidebar(false)}
+        />
+      )}
+    </>
   );
 }
 
