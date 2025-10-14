@@ -1,5 +1,4 @@
 body {
-  background-image: url(./src/assets/bgImage.svg);
   background-size: cover; /* makes the image cover the whole screen */
   background-repeat: no-repeat;
   background-position: center;
