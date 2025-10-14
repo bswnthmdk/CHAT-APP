@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   Camera,
   Mail,
@@ -12,7 +12,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import assets from "../assets/assets";
 
-function ProfilePage() {
+function ProfilePage({ onClose }) {
   const navigate = useNavigate();
   const [profileData, setProfileData] = useState({
     fullName: "John Doe",
@@ -54,7 +54,9 @@ function ProfilePage() {
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center justify-between mb-8">
           <button
-            onClick={() => navigate("/")}
+            onClick={() => {
+              onClose;
+            }}
             className="flex items-center gap-2 text-gray-600 hover:text-gray-800 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />

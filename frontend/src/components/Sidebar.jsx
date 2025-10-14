@@ -3,9 +3,8 @@ import { Search, Menu, MessageSquare } from "lucide-react";
 import assets, { userDummyData } from "../assets/assets.js";
 import ProfilePage from "../pages/ProfilePage.jsx";
 
-function Sidebar({ onSelectChat, selectedChatId }) {
+function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
   const [searchQuery, setSearchQuery] = useState(""); // for search bar
-  const [showProfile, setShowProfile] = useState(false);
   const [showMenu, setShowMenu] = useState(false); // for menu dropdown
 
   // variable(new array) to store filtered users and function for filtering users based on search query
@@ -96,12 +95,15 @@ function Sidebar({ onSelectChat, selectedChatId }) {
       {/* Menu Dropdown */}
       {showMenu && (
         <div className="absolute top-16 right-4 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50 w-48">
-          <div
-            onClick={() => setShowProfile(true)}
+          <button
+            onClick={() => {
+              onShowProfile();
+              setShowMenu(false);
+            }}
             className="w-full px-4 py-2 text-left hover:bg-gray-100 transition-colors"
           >
             Profile Settings
-          </div>
+          </button>
           <button className="w-full px-4 py-2 text-left hover:bg-gray-100 transition-colors">
             Help & Support
           </button>
@@ -111,7 +113,6 @@ function Sidebar({ onSelectChat, selectedChatId }) {
           </button>
         </div>
       )}
-      {showProfile && <ProfilePage />}
     </div>
   );
 }

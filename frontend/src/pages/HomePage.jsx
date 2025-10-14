@@ -5,6 +5,7 @@ import Sidebar from "../components/Sidebar";
 
 function HomePage() {
   const [selectedChat, setSelectedChat] = useState(null); // for storing selected chat
+  const [showProfile, setShowProfile] = useState(false); // for showing profile page
   const [showLeftSidebar, setShowLeftSidebar] = useState(false); // for mobile view
 
   // function for selecting a chat
@@ -34,23 +35,29 @@ function HomePage() {
       {/* Left Sidebar */}
       <div
         className={`
-        fixed md:relative z-40
-        transition-transform duration-300
-        ${
-          showLeftSidebar
-            ? "translate-x-0"
-            : "-translate-x-full md:translate-x-0"
-        }
-      `}
+      fixed md:relative z-40
+      transition-transform duration-300
+      ${
+        showLeftSidebar ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+      }
+    `}
       >
         <Sidebar
-          onSelectChat={handleSelectChat} // passing chat selection function
-          selectedChatId={selectedChat?._id} // passing id of selected chat's user
+          onSelectChat={handleSelectChat}
+          selectedChatId={selectedChat?._id}
+          onShowProfile={() => setShowProfile(true)}
         />
       </div>
 
       {/* Chat Box */}
       <ChatBox selectedChat={selectedChat} />
+
+      {/* Profile Page Overlay */}
+      {showProfile && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-white">
+          <ProfilePage onClose={() => setShowProfile(false)} />
+        </div>
+      )}
     </div>
   );
 }
