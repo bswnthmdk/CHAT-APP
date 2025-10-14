@@ -1,10 +1,10 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Menu } from "lucide-react";
 import ChatBox from "../components/ChatBox";
 import Sidebar from "../components/Sidebar";
 
 function HomePage() {
-  const [selectedChat, setSelectedChat] = useState(null);
+  const [selectedChat, setSelectedChat] = useState(null); // for storing selected chat
   const [showLeftSidebar, setShowLeftSidebar] = useState(false); // for mobile view
 
   // function for selecting a chat
@@ -44,7 +44,7 @@ function HomePage() {
       `}
       >
         <Sidebar
-          onSelectChat={handleSelectChat} // passing chat selectoion function
+          onSelectChat={handleSelectChat} // passing chat selection function
           selectedChatId={selectedChat?._id} // passing id of selected chat's user
         />
       </div>

@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Search, Menu, MessageSquare } from "lucide-react";
 import assets, { userDummyData } from "../assets/assets.js";
+import ProfilePage from "../pages/ProfilePage.jsx";
 
 function Sidebar({ onSelectChat, selectedChatId }) {
   const [searchQuery, setSearchQuery] = useState(""); // for search bar
+  const [showProfile, setShowProfile] = useState(false);
   const [showMenu, setShowMenu] = useState(false); // for menu dropdown
 
   // variable(new array) to store filtered users and function for filtering users based on search query
@@ -16,10 +18,12 @@ function Sidebar({ onSelectChat, selectedChatId }) {
       {/* Header, which includes logo, menu-button*/}
       <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-between mb-4">
+          {/* Logo & Name */}
           <div className="flex items-center gap-2">
             <img src={assets.logo_icon} alt="Logo" className="w-10 h-10" />
             <h1 className="text-xl font-bold text-gray-800">QuickChat</h1>
           </div>
+          {/* Menu button */}
           <button
             onClick={() => setShowMenu(!showMenu)}
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -92,9 +96,12 @@ function Sidebar({ onSelectChat, selectedChatId }) {
       {/* Menu Dropdown */}
       {showMenu && (
         <div className="absolute top-16 right-4 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50 w-48">
-          <button className="w-full px-4 py-2 text-left hover:bg-gray-100 transition-colors">
+          <div
+            onClick={() => setShowProfile(true)}
+            className="w-full px-4 py-2 text-left hover:bg-gray-100 transition-colors"
+          >
             Profile Settings
-          </button>
+          </div>
           <button className="w-full px-4 py-2 text-left hover:bg-gray-100 transition-colors">
             Help & Support
           </button>
@@ -104,6 +111,7 @@ function Sidebar({ onSelectChat, selectedChatId }) {
           </button>
         </div>
       )}
+      {showProfile && <ProfilePage />}
     </div>
   );
 }
