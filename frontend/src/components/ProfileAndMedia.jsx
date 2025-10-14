@@ -1,7 +1,7 @@
 import { Bell, Lock, Info, LogOut, X } from "lucide-react";
 import { imagesDummyData } from "../assets/assets";
 
-function RightSidebar({ selectedChat, isOpen, onClose }) {
+function ProfileAndMedia({ selectedChat, isOpen, onClose }) {
   if (!selectedChat) return null;
 
   return (
@@ -115,4 +115,4 @@ function RightSidebar({ selectedChat, isOpen, onClose }) {
   );
 }
 
-export default RightSidebar;
+export default ProfileAndMedia;

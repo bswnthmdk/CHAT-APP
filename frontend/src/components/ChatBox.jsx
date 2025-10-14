@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect } from "react";
 import { Send, Smile, Phone, Video, MoreVertical, Image } from "lucide-react";
 import { messagesDummyData } from "../assets/assets";
-import RightSidebar from "./RightSidebar";
+import ProfileAndMedia from "./ProfileAndMedia";
 
 function ChatBox({ selectedChat }) {
-  const [showRightSidebar, setShowRightSidebar] = useState(false);
+  const [showProfileAndMedia, setShowProfileAndMedia] = useState(false);
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState(messagesDummyData);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -90,7 +90,7 @@ function ChatBox({ selectedChat }) {
             <div className="flex items-center gap-3">
               <div
                 className="relative cursor-pointer hover:opacity-80 transition-opacity"
-                onClick={() => setShowRightSidebar(!showRightSidebar)}
+                onClick={() => setShowProfileAndMedia(!showProfileAndMedia)}
               >
                 <img
                   src={selectedChat.profilePic}
@@ -256,11 +256,11 @@ function ChatBox({ selectedChat }) {
       </div>
 
       {/* Right Sidebar */}
-      {showRightSidebar && (
-        <RightSidebar
+      {showProfileAndMedia && (
+        <ProfileAndMedia
           selectedChat={selectedChat}
-          isOpen={showRightSidebar}
-          onClose={() => setShowRightSidebar(false)}
+          isOpen={showProfileAndMedia}
+          onClose={() => setShowProfileAndMedia(false)}
         />
       )}
     </>
