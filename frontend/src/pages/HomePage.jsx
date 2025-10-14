@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Menu } from "lucide-react";
 import ChatBox from "../components/ChatBox";
 import Sidebar from "../components/Sidebar";
+import ProfileSettings from "./ProfileSettings.jsx";
 
 function HomePage() {
   const [selectedChat, setSelectedChat] = useState(null); // for storing selected chat
@@ -55,7 +56,7 @@ function HomePage() {
       {/* Profile Page Overlay */}
       {showProfile && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-white">
-          <ProfilePage onClose={() => setShowProfile(false)} />
+          <ProfileSettings onClose={() => setShowProfile(false)} />
         </div>
       )}
     </div>

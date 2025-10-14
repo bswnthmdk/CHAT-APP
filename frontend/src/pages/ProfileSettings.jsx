@@ -8,12 +8,11 @@ import {
   Bell,
   Lock,
   Palette,
+  Pointer,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import assets from "../assets/assets";
 
-function ProfilePage({ onClose }) {
-  const navigate = useNavigate();
+function ProfileSettings({ onClose }) {
   const [profileData, setProfileData] = useState({
     fullName: "John Doe",
     email: "john.doe@example.com",
@@ -54,9 +53,7 @@ function ProfilePage({ onClose }) {
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center justify-between mb-8">
           <button
-            onClick={() => {
-              onClose;
-            }}
+            onClick={onClose}
             className="flex items-center gap-2 text-gray-600 hover:text-gray-800 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -78,9 +75,10 @@ function ProfilePage({ onClose }) {
                     alt="Profile"
                     className="w-32 h-32 rounded-full border-4 border-white object-cover shadow-lg"
                   />
-                  <label className="absolute bottom-0 right-0 bg-purple-500 hover:bg-purple-600 text-white p-2 rounded-full cursor-pointer transition-colors">
+                  <label className="absolute bottom-0 right-0 bg-purple-500 hover:bg-purple-600 text-white p-2 rounded-full transition-colors cursor-not-allowed">
                     <Camera className="w-5 h-5" />
                     <input
+                      disabled
                       type="file"
                       accept="image/*"
                       onChange={handleImageUpload}
@@ -97,8 +95,9 @@ function ProfilePage({ onClose }) {
               </div>
 
               <button
+                disabled
                 onClick={() => (isEditing ? handleSave() : setIsEditing(true))}
-                className="flex items-center gap-2 px-6 py-2.5 bg-purple-500 hover:bg-purple-600 text-white rounded-lg transition-colors"
+                className="flex items-center gap-2 px-6 py-2.5 bg-purple-500 hover:bg-purple-600 text-white rounded-lg transition-colors cursor-not-allowed"
               >
                 {isEditing ? (
                   <>
@@ -141,7 +140,7 @@ function ProfilePage({ onClose }) {
                     value={profileData.email}
                     onChange={handleChange}
                     disabled={!isEditing}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-60"
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-60 "
                   />
                 </div>
               </div>
@@ -178,11 +177,12 @@ function ProfilePage({ onClose }) {
                       </p>
                     </div>
                   </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
+                  <label className="relative inline-flex items-center cursor-not-allowed">
                     <input
                       type="checkbox"
                       className="sr-only peer"
                       defaultChecked
+                      disabled
                     />
                     <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-500"></div>
                   </label>
@@ -198,7 +198,10 @@ function ProfilePage({ onClose }) {
                       </p>
                     </div>
                   </div>
-                  <button className="text-purple-500 hover:text-purple-600 font-medium">
+                  <button
+                    disabled
+                    className="text-purple-500 hover:text-purple-600 font-medium cursor-not-allowed"
+                  >
                     Manage
                   </button>
                 </div>
@@ -213,7 +216,10 @@ function ProfilePage({ onClose }) {
                       </p>
                     </div>
                   </div>
-                  <select className="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                  <select
+                    disabled
+                    className="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 cursor-not-allowed"
+                  >
                     <option>Light</option>
                     <option>Dark</option>
                     <option>Auto</option>
@@ -227,13 +233,22 @@ function ProfilePage({ onClose }) {
                 Account Actions
               </h3>
               <div className="flex flex-wrap gap-4">
-                <button className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium">
+                <button
+                  disabled
+                  className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium cursor-not-allowed"
+                >
                   Change Password
                 </button>
-                <button className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium">
+                <button
+                  disabled
+                  className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium cursor-not-allowed"
+                >
                   Download Data
                 </button>
-                <button className="px-6 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium">
+                <button
+                  disabled
+                  className="px-6 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium cursor-not-allowed"
+                >
                   Delete Account
                 </button>
               </div>
@@ -245,4 +260,4 @@ function ProfilePage({ onClose }) {
   );
 }
 
-export default ProfilePage;
+export default ProfileSettings;
