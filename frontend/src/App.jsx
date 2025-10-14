@@ -1,8 +1,7 @@
-import React from "react";
 import { Routes, Route } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
-import ProfilePage from "./pages/ProfilePage";
+import ProfileSettings from "./pages/ProfileSettings";
 import "./App.css";
 const App = () => {
   return (
@@ -10,7 +9,7 @@ const App = () => {
       <Routes>
         <Route path="/" element={<HomePage />}></Route>
         <Route path="/login" element={<LoginPage />}></Route>
-        <Route path="/profile" element={<ProfilePage />}></Route>
+        <Route path="/profile" element={<ProfileSettings />}></Route>
       </Routes>
     </>
   );

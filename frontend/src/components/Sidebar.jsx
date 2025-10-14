@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Search, Menu, MessageSquare } from "lucide-react";
 import assets, { userDummyData } from "../assets/assets.js";
-import ProfileSettings from "../pages/ProfileSettings.jsx";
 
 function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
   const [searchQuery, setSearchQuery] = useState(""); // for search bar
