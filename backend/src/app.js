@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import userRouter from "./routes/user.route.js";
 const app = express();
 console.log("Starting ChatApp Backend Server...");
 app.use(
@@ -15,7 +16,15 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(express.static("public"));
 app.use(cookieParser());
-// Handle 404
+const API_BASE_PATH = "/chat-app/api";
+// Register routes
+app.use(`${API_BASE_PATH}/users`, userRouter);
+
+app.get("/", (req, res) => {
+  res.send("ChatApp server is running!");
+});
+
+// Handle 404 (keep this last)
 app.use((req, res) => {
   console.log(`404 Not Found: ${req.method} ${req.originalUrl}`);
   res.status(404).json({
@@ -24,9 +33,6 @@ app.use((req, res) => {
     path: req.originalUrl,
     timestamp: new Date().toISOString(),
   });
-});
-app.get("/", (req, res) => {
-  res.send("ChatApp server is running!");
 });
 console.log("Backend configuration complete");
 export default app;
