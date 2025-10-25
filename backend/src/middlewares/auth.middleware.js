@@ -10,7 +10,8 @@ export const verifyJWT = async (req, res, next) => {
         message: "Access token missing, verification failed",
       });
     }
-    const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+    const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET); // return the payload data as an obj which contains _id
+    // Using the _id from the payload data to find the user obj in the DB
     const user = await User.findById(decodedToken._id).select(
       "-password -refreshToken"
     );
@@ -20,7 +21,7 @@ export const verifyJWT = async (req, res, next) => {
         message: "User not found, verification failed",
       });
     }
-    req.user = user;
+    req.user = user; // Attach user model object to the req object
     next();
   } catch (error) {
     return res.status(500).json({
