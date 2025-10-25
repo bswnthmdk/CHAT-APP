@@ -84,15 +84,20 @@ export const loginUser = async (req, res) => {
       "-password -refreshToken"
     );
     // Return success response
-    const cookieOptions = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
-      maxAge: 10 * 24 * 60 * 60 * 1000, // 10 days
-    };
     return res
       .status(200)
-      .cookie("refreshToken", refreshToken, cookieOptions)
+      .cookie("refreshToken", refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+        maxAge: 20 * 24 * 60 * 60 * 1000, // 20 days
+      })
+      .cookie("accessToken", accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      })
       .json({
         success: true,
         message: "Login successful",
@@ -106,4 +111,17 @@ export const loginUser = async (req, res) => {
       message: "Internal server error during login",
     });
   }
+};
+export const updateUserProfile = async (req, res) => {
+  try {
+    const { newFullname, newUsername, newBio, newAvatarUrl } = req.body;
+    // Validate input
+    if (!newFullname || !newUsername || !newBio || !newAvatarUrl) {
+      return res.status(400).json({
+        success: false,
+        message: "At least one field is required to update",
+      });
+    }
+    // Get user._id from the req.body
+  } catch (error) {}
 };

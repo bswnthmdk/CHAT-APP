@@ -6,4 +6,6 @@ const userRouter = express.Router();
 userRouter.route("/signup").post(signupUser);
 userRouter.route("/login").post(loginUser);
 
+// Protected routes
+
 export default userRouter;
