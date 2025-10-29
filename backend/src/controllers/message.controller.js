@@ -74,7 +74,7 @@ export const getUser = async (req, res) => {
 };
 
 // Sending messages means just creating new message documents in the DB
-export const sendMessage = async (req, res) => {
+export const sendMessages = async (req, res) => {
   try {
     // Recieve message data
     const { receiverId, text, image } = req.body;
@@ -149,7 +149,7 @@ export const getMessages = async (req, res) => {
 export const markMessagesAsSeen = async (req, res) => {
   try {
     const receiverId = req.user._id; // logged-in user (me)
-    const senderId = req.params.senderId; // the person whose messages I am viewing
+    const senderId = req.params.otherUserId; // the person whose messages I am viewing
 
     // Update all unseen
     const result = await Message.updateMany(
@@ -171,11 +171,9 @@ export const markMessagesAsSeen = async (req, res) => {
     });
   } catch (error) {
     console.log("Error during marking messsages as seen:", error);
-    return res
-      .status(500)
-      .json({
-        success: false,
-        message: "Internal server error during marking messages as seen",
-      });
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error during marking messages as seen",
+    });
   }
 };
