@@ -72,6 +72,8 @@ export const getUser = async (req, res) => {
     });
   }
 };
+
+// Sending messages means just creating new message documents in the DB
 export const sendMessage = async (req, res) => {
   try {
     // Recieve message data
@@ -107,11 +109,12 @@ export const sendMessage = async (req, res) => {
     });
   }
 };
+// Getting messages means fetching message documents from the DB by some queries
 export const getMessages = async (req, res) => {
   try {
     // Recieve query params
-    const userId = req.user._id;
-    const otherUserId = req.params.otherUserId;
+    const userId = req.user._id; // logged-in user (me)
+    const otherUserId = req.params.otherUserId; // the person whose messages I am viewing
 
     // Fetch messages between logged-in user and the other user
     const messages = await Message.find({
@@ -141,5 +144,38 @@ export const getMessages = async (req, res) => {
       success: false,
       message: "Internal server error during fetching messages",
     });
+  }
+};
+export const markMessagesAsSeen = async (req, res) => {
+  try {
+    const receiverId = req.user._id; // logged-in user (me)
+    const senderId = req.params.senderId; // the person whose messages I am viewing
+
+    // Update all unseen
+    const result = await Message.updateMany(
+      { senderId, receiverId, seen: false },
+      { $set: { seen: true } }
+    );
+
+    // Check if messages were updated
+    if (result.nModified === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "No unseen messages to mark as seen",
+      });
+    }
+    // Return success response
+    return res.status(200).json({
+      success: true,
+      message: "Messages are marked as seen successfully",
+    });
+  } catch (error) {
+    console.log("Error during marking messsages as seen:", error);
+    return res
+      .status(500)
+      .json({
+        success: false,
+        message: "Internal server error during marking messages as seen",
+      });
   }
 };
