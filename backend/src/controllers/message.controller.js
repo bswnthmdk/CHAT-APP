@@ -72,3 +72,74 @@ export const getUser = async (req, res) => {
     });
   }
 };
+export const sendMessage = async (req, res) => {
+  try {
+    // Recieve message data
+    const { receiverId, text, image } = req.body;
+
+    // Validate message data
+    if (!receiverId && (!text || !image)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Message data incomplete" });
+    }
+
+    // Create new message document
+    const newMessage = new Message({
+      senderId: req.user._id,
+      receiverId,
+      text,
+      image,
+    });
+    await newMessage.save();
+
+    // Return success response
+    return res.status(200).json({
+      success: true,
+      message: "Message sent successfully",
+      newMessage,
+    });
+  } catch (error) {
+    console.log("Error during sending message:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error during sending message",
+    });
+  }
+};
+export const getMessages = async (req, res) => {
+  try {
+    // Recieve query params
+    const userId = req.user._id;
+    const otherUserId = req.params.otherUserId;
+
+    // Fetch messages between logged-in user and the other user
+    const messages = await Message.find({
+      $or: [
+        { senderId: userId, receiverId: otherUserId },
+        { senderId: otherUserId, receiverId: userId },
+      ],
+    }).sort({ createdAt: 1 }); // Sort in ascending order of creation time
+
+    // Check if message exists
+    if (!messages) {
+      return res.status(400).json({
+        success: false,
+        message: "No messages found between the users",
+      });
+    }
+
+    // Return success reponse
+    return res.status(200).json({
+      success: true,
+      message: "Messages fetched successfully",
+      messages,
+    });
+  } catch (error) {
+    console.log("Error during fetching messages:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error during fetching messages",
+    });
+  }
+};
