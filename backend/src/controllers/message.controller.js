@@ -1,11 +1,7 @@
 // Save messages into the DB and display them
-
-import { Message } from "../models/message.model";
-import { User } from "../models/user.model.js";
-
 // Get the list of all the users having chat with the logged-in user
 import { Message } from "../models/message.model.js";
-import { User } from "../models/user.model.js";
+import User from "../models/user.model.js";
 
 export const getUser = async (req, res) => {
   try {
