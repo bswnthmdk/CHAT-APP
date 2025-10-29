@@ -76,7 +76,7 @@ export const sendMessages = async (req, res) => {
     const { receiverId, text, image } = req.body;
 
     // Validate message data
-    if (!receiverId && (!text || !image)) {
+    if (!receiverId || (!text && !image)) {
       return res
         .status(400)
         .json({ success: false, message: "Message data incomplete" });
