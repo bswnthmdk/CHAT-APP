@@ -39,7 +39,7 @@ instance.interceptors.response.use(
     if (error.response?.status === 401) {
       // Unauthorized - clear user data and redirect to login
       localStorage.removeItem("chat-user");
-      window.location.href = "/login";
+      window.location.href = "/users/login";
     }
     return Promise.reject(error);
   }
