@@ -12,5 +12,5 @@ messageRouter.route("/send-messages").post(verifyJWT, sendMessages);
 messageRouter.route("/get-messages/:otherUserId").get(verifyJWT, getMessages);
 messageRouter
   .route("/mark-messages-as-seen/:otherUserId")
-  .post(verifyJWT, markMessagesAsSeen);
+  .put(verifyJWT, markMessagesAsSeen);
 export default messageRouter;

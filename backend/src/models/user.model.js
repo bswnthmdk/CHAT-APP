@@ -38,7 +38,7 @@ const userSchema = new mongoose.Schema(
       maxlength: 50,
       default: "Hey there! I am using ChatApp.",
     },
-    avatarUrl: {
+    profilePic: {
       type: String,
       default: "",
     },
