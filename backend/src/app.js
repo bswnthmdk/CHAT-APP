@@ -1,10 +1,11 @@
-import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import userRouter from "./routes/user.route.js";
 import messageRouter from "./routes/message.route.js";
-const app = express();
+import { app } from "./socket/socket.js";
+
 console.log("Starting ChatApp Backend Server...");
+
 app.use(
   cors({
     origin: process.env.CORS_ORIGIN || "http://localhost:5173",
@@ -38,5 +39,7 @@ app.use((req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
 console.log("Backend configuration complete");
+
 export default app;

@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-export const connectDB = async (app) => {
+export const connectDB = async (app, server) => {
   try {
     console.log("Attempting to connect to MongoDB...");
 
@@ -11,7 +11,7 @@ export const connectDB = async (app) => {
       console.error("Express App Error:", error);
       //   const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
     });
-    app.listen(PORT, () => {
+    server.listen(PORT, () => {
       console.log("ChatApp server is listening!");
     });
   } catch (error) {
