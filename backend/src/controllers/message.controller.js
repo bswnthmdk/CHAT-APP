@@ -40,7 +40,7 @@ export const getUser = async (req, res) => {
     ]);
 
     // Extract userIds array
-    const userIds = chatPartners[0]?.userIds || [];
+    const userIds = chatPartners[0]?.userIds || []; // Default to empty array if no chat partners
     if (userIds.length === 0) {
       return res
         .status(200)

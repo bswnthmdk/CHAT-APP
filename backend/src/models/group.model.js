@@ -28,4 +28,9 @@ groupSchema.pre("save", function (next) {
   next();
 });
 
+// Validate that the members field is the array and has min length of 2
+groupSchema.path("members").validate(function (value) {
+  return Array.isArray(value) && value.length >= 2;
+}, "A group must have at least 2 members.");
+
 export const Group = mongoose.model("Group", groupSchema);
