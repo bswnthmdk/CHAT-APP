@@ -1,24 +1,56 @@
-import React, { useState } from "react";
-import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { useState } from "react";
+import { Mail, Lock, Eye, EyeOff, AlertCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import assets from "../assets/assets";
+import { useAuth } from "../context/AuthContext";
 
 function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     email: "",
     password: "",
     fullName: "",
   });
   const navigate = useNavigate();
+  const { login, signup } = useAuth();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Here you would integrate your backend authentication
-    console.log("Form submitted:", formData);
-    // Navigate to home page after successful login
-    navigate("/");
+    setError("");
+    setLoading(true);
+
+    try {
+      let result;
+      if (isLogin) {
+        // Login
+        result = await login(formData.email, formData.password);
+      } else {
+        // Signup
+        if (!formData.fullName.trim()) {
+          setError("Full name is required");
+          setLoading(false);
+          return;
+        }
+        result = await signup(
+          formData.fullName,
+          formData.email,
+          formData.password
+        );
+      }
+
+      if (result.success) {
+        navigate("/");
+      } else {
+        setError(result.message || "Authentication failed");
+      }
+    } catch (err) {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleChange = (e) => {
@@ -26,6 +58,8 @@ function LoginPage() {
       ...formData,
       [e.target.name]: e.target.value,
     });
+    // Clear error when user starts typing
+    if (error) setError("");
   };
 
   return (
@@ -48,9 +82,20 @@ function LoginPage() {
 
         {/* Form Card */}
         <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl p-8">
+          {/* Error Message */}
+          {error && (
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-red-600">
+              <AlertCircle className="w-5 h-5 flex-shrink-0" />
+              <span className="text-sm">{error}</span>
+            </div>
+          )}
+
           <div className="flex gap-2 mb-6">
             <button
-              onClick={() => setIsLogin(true)}
+              onClick={() => {
+                setIsLogin(true);
+                setError("");
+              }}
               className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
                 isLogin
                   ? "bg-purple-500 text-white"
@@ -60,7 +105,10 @@ function LoginPage() {
               Login
             </button>
             <button
-              onClick={() => setIsLogin(false)}
+              onClick={() => {
+                setIsLogin(false);
+                setError("");
+              }}
               className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
                 !isLogin
                   ? "bg-purple-500 text-white"
@@ -71,7 +119,7 @@ function LoginPage() {
             </button>
           </div>
 
-          <div onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit}>
             {/* Full Name (Sign Up Only) */}
             {!isLogin && (
               <div className="mb-4">
@@ -123,6 +171,7 @@ function LoginPage() {
                   onChange={handleChange}
                   placeholder="Enter your password"
                   required
+                  minLength={6}
                   className="w-full pl-10 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                 />
                 <button
@@ -160,12 +209,22 @@ function LoginPage() {
 
             {/* Submit Button */}
             <button
-              onClick={handleSubmit}
-              className="w-full py-3 bg-purple-500 hover:bg-purple-600 text-white font-semibold rounded-lg transition-colors"
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 bg-purple-500 hover:bg-purple-600 text-white font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
             >
-              {isLogin ? "Sign In" : "Create Account"}
+              {loading ? (
+                <>
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                  Processing...
+                </>
+              ) : isLogin ? (
+                "Sign In"
+              ) : (
+                "Create Account"
+              )}
             </button>
-          </div>
+          </form>
 
           {/* Divider */}
           <div className="flex items-center gap-4 my-6">
@@ -176,7 +235,10 @@ function LoginPage() {
 
           {/* Social Login */}
           <div className="space-y-3">
-            <button className="w-full py-3 bg-white border border-gray-200 rounded-lg font-medium text-gray-700 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+            <button
+              disabled
+              className="w-full py-3 bg-white border border-gray-200 rounded-lg font-medium text-gray-700 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2 cursor-not-allowed opacity-60"
+            >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
@@ -195,7 +257,7 @@ function LoginPage() {
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                 />
               </svg>
-              Continue with Google
+              Continue with Google (Coming Soon)
             </button>
           </div>
         </div>

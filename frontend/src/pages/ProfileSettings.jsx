@@ -8,30 +8,50 @@ import {
   Bell,
   Lock,
   Palette,
-  Pointer,
 } from "lucide-react";
-import assets from "../assets/assets";
+import { useAuth } from "../context/AuthContext";
 
 function ProfileSettings({ onClose }) {
+  const { currentUser, updateProfile } = useAuth();
   const [profileData, setProfileData] = useState({
-    fullName: "John Doe",
-    email: "john.doe@example.com",
-    bio: "Hi Everyone, I am Using QuickChat",
-    profilePic: assets.profile_martin,
+    fullName: currentUser?.fullName || "",
+    email: currentUser?.email || "",
+    bio: currentUser?.bio || "Hi Everyone, I am Using QuickChat",
+    profilePic:
+      currentUser?.profilePic ||
+      `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?._id}`,
   });
 
   const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const handleChange = (e) => {
     setProfileData({
       ...profileData,
       [e.target.name]: e.target.value,
     });
+    setError("");
+    setSuccess("");
   };
 
-  const handleSave = () => {
-    console.log("Saving profile:", profileData);
-    setIsEditing(false);
+  const handleSave = async () => {
+    setSaving(true);
+    setError("");
+    setSuccess("");
+
+    const result = await updateProfile(profileData);
+
+    if (result.success) {
+      setSuccess("Profile updated successfully!");
+      setIsEditing(false);
+      setTimeout(() => setSuccess(""), 3000);
+    } else {
+      setError(result.message || "Failed to update profile");
+    }
+
+    setSaving(false);
   };
 
   const handleImageUpload = (e) => {
@@ -43,6 +63,7 @@ function ProfileSettings({ onClose }) {
           ...profileData,
           profilePic: reader.result,
         });
+        setIsEditing(true);
       };
       reader.readAsDataURL(file);
     }
@@ -63,6 +84,18 @@ function ProfileSettings({ onClose }) {
           <div className="w-24"></div>
         </div>
 
+        {/* Success/Error Messages */}
+        {success && (
+          <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-600 text-sm">
+            {success}
+          </div>
+        )}
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
+            {error}
+          </div>
+        )}
+
         <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl overflow-hidden">
           <div className="bg-gradient-to-r from-purple-500 to-blue-500 h-32"></div>
 
@@ -75,13 +108,19 @@ function ProfileSettings({ onClose }) {
                     alt="Profile"
                     className="w-32 h-32 rounded-full border-4 border-white object-cover shadow-lg"
                   />
-                  <label className="absolute bottom-0 right-0 bg-purple-500 hover:bg-purple-600 text-white p-2 rounded-full transition-colors cursor-not-allowed">
+                  <label
+                    className={`absolute bottom-0 right-0 bg-purple-500 hover:bg-purple-600 text-white p-2 rounded-full transition-colors ${
+                      isEditing
+                        ? "cursor-pointer"
+                        : "cursor-not-allowed opacity-60"
+                    }`}
+                  >
                     <Camera className="w-5 h-5" />
                     <input
-                      disabled
                       type="file"
                       accept="image/*"
                       onChange={handleImageUpload}
+                      disabled={!isEditing}
                       className="hidden"
                     />
                   </label>
@@ -95,11 +134,16 @@ function ProfileSettings({ onClose }) {
               </div>
 
               <button
-                disabled
                 onClick={() => (isEditing ? handleSave() : setIsEditing(true))}
-                className="flex items-center gap-2 px-6 py-2.5 bg-purple-500 hover:bg-purple-600 text-white rounded-lg transition-colors cursor-not-allowed"
+                disabled={saving}
+                className="flex items-center gap-2 px-6 py-2.5 bg-purple-500 hover:bg-purple-600 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isEditing ? (
+                {saving ? (
+                  <>
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                    Saving...
+                  </>
+                ) : isEditing ? (
                   <>
                     <Save className="w-5 h-5" />
                     Save Changes
@@ -139,10 +183,13 @@ function ProfileSettings({ onClose }) {
                     name="email"
                     value={profileData.email}
                     onChange={handleChange}
-                    disabled={!isEditing}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-60 "
+                    disabled={true}
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-60 cursor-not-allowed"
                   />
                 </div>
+                <p className="text-xs text-gray-500 mt-1">
+                  Email cannot be changed
+                </p>
               </div>
 
               <div className="md:col-span-2">
@@ -200,7 +247,7 @@ function ProfileSettings({ onClose }) {
                   </div>
                   <button
                     disabled
-                    className="text-purple-500 hover:text-purple-600 font-medium cursor-not-allowed"
+                    className="text-purple-500 hover:text-purple-600 font-medium cursor-not-allowed opacity-60"
                   >
                     Manage
                   </button>
@@ -218,7 +265,7 @@ function ProfileSettings({ onClose }) {
                   </div>
                   <select
                     disabled
-                    className="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 cursor-not-allowed"
+                    className="px-4 py-2 bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 cursor-not-allowed opacity-60"
                   >
                     <option>Light</option>
                     <option>Dark</option>
@@ -235,19 +282,19 @@ function ProfileSettings({ onClose }) {
               <div className="flex flex-wrap gap-4">
                 <button
                   disabled
-                  className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium cursor-not-allowed"
+                  className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium cursor-not-allowed opacity-60"
                 >
                   Change Password
                 </button>
                 <button
                   disabled
-                  className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium cursor-not-allowed"
+                  className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors font-medium cursor-not-allowed opacity-60"
                 >
                   Download Data
                 </button>
                 <button
                   disabled
-                  className="px-6 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium cursor-not-allowed"
+                  className="px-6 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors font-medium cursor-not-allowed opacity-60"
                 >
                   Delete Account
                 </button>

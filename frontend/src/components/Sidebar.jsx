@@ -1,19 +1,37 @@
 import { useState } from "react";
-import { Search, Menu, MessageSquare } from "lucide-react";
-import assets, { userDummyData } from "../assets/assets.js";
+import { Search, Menu, MessageSquare, LogOut } from "lucide-react";
+import assets from "../assets/assets.js";
+import useGetConversations from "../hooks/useGetConversations";
+import { useSocket } from "../context/SocketContext";
+import { useAuth } from "../context/AuthContext";
+import { useNavigate } from "react-router-dom";
 
 function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
-  const [searchQuery, setSearchQuery] = useState(""); // for search bar
-  const [showMenu, setShowMenu] = useState(false); // for menu dropdown
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showMenu, setShowMenu] = useState(false);
+  const { loading, conversations } = useGetConversations();
+  const { onlineUsers } = useSocket();
+  const { logout } = useAuth();
+  const navigate = useNavigate();
 
-  // variable(new array) to store filtered users and function for filtering users based on search query
-  const filteredUsers = userDummyData.filter((user) =>
+  // Filter users based on search query
+  const filteredUsers = conversations.filter((user) =>
     user.fullName.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
+
+  // Check if user is online
+  const isUserOnline = (userId) => {
+    return onlineUsers.includes(userId);
+  };
+
   return (
     <div className="w-full md:w-80 h-screen bg-white/90 backdrop-blur-sm border-r border-gray-200 flex flex-col">
-      {/* Header, which includes logo, menu-button*/}
+      {/* Header */}
       <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-between mb-4">
           {/* Logo & Name */}
@@ -36,8 +54,8 @@ function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
           <input
             type="text"
             placeholder="Search conversations..."
-            value={searchQuery} // same as 'searchQuery' state variable
-            onChange={(e) => setSearchQuery(e.target.value)} // updating 'searchQuery' state variable on each keystroke
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 bg-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
           />
         </div>
@@ -45,7 +63,11 @@ function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
 
       {/* Chat List */}
       <div className="flex-1 overflow-y-auto">
-        {filteredUsers.length > 0 ? (
+        {loading ? (
+          <div className="flex items-center justify-center h-full">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
+          </div>
+        ) : filteredUsers.length > 0 ? (
           filteredUsers.map((user) => (
             <div
               key={user._id}
@@ -56,37 +78,47 @@ function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
                   : ""
               }`}
             >
-              {/* Detail Chat */}
               <div className="flex items-center gap-3">
                 <div className="relative">
                   <img
-                    src={user.profilePic}
+                    src={
+                      user.profilePic ||
+                      `https://api.dicebear.com/7.x/avataaars/svg?seed=${user._id}`
+                    }
                     alt={user.fullName}
                     className="w-12 h-12 rounded-full object-cover"
                   />
-                  <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
+                  {/* Online indicator */}
+                  {isUserOnline(user._id) && (
+                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
+                  )}
                 </div>
-                {/* Fullname & Bio*/}
+                {/* Fullname & Bio */}
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-gray-800 truncate">
                     {user.fullName}
                   </h3>
-                  <p className="text-sm text-gray-500 truncate">{user.bio}</p>
+                  <p className="text-sm text-gray-500 truncate">
+                    {user.bio || "Hey there! I'm using QuickChat"}
+                  </p>
                 </div>
-                {/* Total Unseen Message & Last Online Duration*/}
-                <div className="flex flex-col items-end gap-1">
-                  <span className="text-xs text-gray-400">2m ago</span>
-                  <div className="bg-purple-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                    2
+                {/* Online status text */}
+                {isUserOnline(user._id) && (
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="text-xs text-green-500 font-medium">
+                      Online
+                    </span>
                   </div>
-                </div>
+                )}
               </div>
             </div>
           ))
         ) : (
           <div className="flex flex-col items-center justify-center h-full text-gray-400">
             <MessageSquare className="w-16 h-16 mb-2" />
-            <p>No conversations found</p>
+            <p>
+              {searchQuery ? "No users found" : "No conversations available"}
+            </p>
           </div>
         )}
       </div>
@@ -107,7 +139,11 @@ function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
             Help & Support
           </button>
           <hr className="my-2" />
-          <button className="w-full px-4 py-2 text-left text-red-500 hover:bg-gray-100 transition-colors">
+          <button
+            onClick={handleLogout}
+            className="w-full px-4 py-2 text-left text-red-500 hover:bg-gray-100 transition-colors flex items-center gap-2"
+          >
+            <LogOut className="w-4 h-4" />
             Logout
           </button>
         </div>
