@@ -10,21 +10,31 @@ export const getUser = async (req, res) => {
     // Find all unique users who have chatted with the logged-in user
     const chatPartners = await Message.aggregate([
       {
+        // Step 1: Filter messages where the logged-in user is either the sender or receiver
         $match: {
           $or: [{ senderId: userId }, { receiverId: userId }],
         },
       },
       {
+        // Step 2: For each message, determine the "other" user involved in the chat
+        // If I sent the message (senderId == userId), then the other user is the receiver
+        // Otherwise, if I received the message, the other user is the sender
         $project: {
           user: {
-            $cond: [{ $eq: ["$senderId", userId] }, "$receiverId", "$senderId"],
+            $cond: [
+              { $eq: ["$senderId", userId] }, // condition
+              "$receiverId", // value if true
+              "$senderId", // value if false
+            ],
           },
         },
       },
       {
+        // Step 3: Group all the messages into one set and collect all unique user IDs I have chatted with
+        // _id: null means we’re not grouping by sender or receiver — just making one combined group
         $group: {
           _id: null,
-          userIds: { $addToSet: "$user" }, // get unique user ids
+          userIds: { $addToSet: "$user" }, // stores unique userIds only
         },
       },
     ]);
@@ -105,6 +115,7 @@ export const sendMessages = async (req, res) => {
     });
   }
 };
+
 // Getting messages means fetching message documents from the DB by some queries
 export const getMessages = async (req, res) => {
   try {
@@ -142,6 +153,7 @@ export const getMessages = async (req, res) => {
     });
   }
 };
+
 export const markMessagesAsSeen = async (req, res) => {
   try {
     const receiverId = req.user._id; // logged-in user (me)
