@@ -12,7 +12,7 @@ export const createGroup = async (req, res) => {
       });
     }
 
-    // Create new grooup document
+    // Create new group document
     const newGroup = new Group({
       name,
       members,
@@ -75,3 +75,149 @@ export const getGroups = async (req, res) => {
     });
   }
 };
+
+// Add/Remove members
+export const updateGroupMembers = async (req, res) => {
+  try {
+    const userId = req.user._id; // The requesting admin id
+    const groupId = req.params.groupId; // The group id
+    const { membersToAdd = [], membersToRemove = [] } = req.body; // If the frontend forgets to send one of them, then that variable will be undefined.
+
+    // Validate input
+    if (
+      !Array.isArray(membersToAdd) ||
+      !Array.isArray(membersToRemove) ||
+      (membersToAdd.length === 0 && membersToRemove.length === 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide at least one valid member to add or remove.",
+      });
+    }
+
+    // Find group
+    const group = await Group.findById(groupId).select(" members admin");
+    if (!group) {
+      return res.status(404).json({
+        success: false,
+        message: "Group not found.",
+      });
+    }
+
+    // Check admin rights
+    const isAdmin = group.admin.some((adminId) => adminId.equals(userId));
+    if (!isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: "Only admins can update group members.",
+      });
+    }
+
+    // Add new members (avoid duplicates by using Set)
+    if (membersToAdd.length > 0) {
+      group.members = [...new Set([...group.members, ...membersToAdd])];
+    }
+
+    // Remove members
+    if (membersToRemove.length > 0) {
+      group.members = group.members.filter(
+        (memberId) => !membersToRemove.includes(memberId.toString())
+      );
+    }
+
+    await group.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Group members updated successfully.",
+      updatedMembers: group.members,
+    });
+  } catch (error) {
+    console.error("Error updating group members:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error while updating group members.",
+    });
+  }
+};
+
+// Add or Remove admins
+export const updateGroupAdmins = async (req, res) => {
+  try {
+    const userId = req.user._id; // the logged-in user (creator)
+    const groupId = req.params.groupId;
+    const { adminsToAdd = [], adminsToRemove = [] } = req.body;
+
+    // Validate input
+    if (
+      !Array.isArray(adminsToAdd) ||
+      !Array.isArray(adminsToRemove) ||
+      (adminsToAdd.length === 0 && adminsToRemove.length === 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide at least one valid member to add or remove.",
+      });
+    }
+
+    // Fetch group
+    const group = await Group.findById(groupId);
+    if (!group) {
+      return res.status(404).json({
+        success: false,
+        message: "Group not found.",
+      });
+    }
+
+    // Check creator permission
+    if (group.creator.toString() !== userId.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "Only the group creator can update admins.",
+      });
+    }
+
+    // Ensure admins being added are existing members
+    const invalidAdd = adminsToAdd.filter(
+      (id) => !group.members.map((m) => m.toString()).includes(id)
+    );
+    if (invalidAdd.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: "All admins to be added must be members of the group.",
+      });
+    }
+
+    // Add new admins (avoid duplicates)
+    for (const id of adminsToAdd) {
+      if (!group.admin.map((a) => a.toString()).includes(id)) {
+        group.admin.push(id);
+      }
+    }
+
+    // Remove admins (except the creator)
+    group.admin = group.admin.filter(
+      (id) =>
+        !adminsToRemove.includes(id.toString()) &&
+        id.toString() !== group.creator.toString()
+    );
+
+    await group.save();
+
+    // Return updated list
+    return res.status(200).json({
+      success: true,
+      message: "Group admins updated successfully.",
+      admins: group.admin,
+    });
+  } catch (error) {
+    console.log("Error during updating admins:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error during updating group admins.",
+    });
+  }
+};
+
+// Update group info
+export const updateGroupInfo = async (req, res) => {};

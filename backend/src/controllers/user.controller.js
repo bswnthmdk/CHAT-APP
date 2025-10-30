@@ -112,7 +112,7 @@ export const loginUser = async (req, res) => {
     });
   }
 };
-export const updateUserProfile = async (req, res) => {
+export const updateProfileInfo = async (req, res) => {
   try {
     const { newFullname, newUsername, newBio, newAvatarUrl } = req.body;
     // Validate input
