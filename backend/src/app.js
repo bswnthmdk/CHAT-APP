@@ -3,7 +3,8 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import userRouter from "./routes/user.route.js";
 import messageRouter from "./routes/message.route.js";
-import { app } from "./socket/socket.js";
+
+const app = express();
 
 console.log("Starting ChatApp Backend Server...");
 
