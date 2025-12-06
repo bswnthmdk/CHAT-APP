@@ -8,6 +8,7 @@ const app = express();
 
 console.log("Starting ChatApp Backend Server...");
 
+// Middlewares
 app.use(
   cors({
     origin: process.env.CORS_ORIGIN || "http://localhost:5173",
@@ -16,10 +17,11 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
-app.use(express.json());
-app.use(express.urlencoded({ extended: true, limit: "16kb" }));
-app.use(express.static("public"));
-app.use(cookieParser());
+app.use(express.json()); // To parse JSON bodies
+app.use(express.urlencoded({ extended: true, limit: "16kb" })); // To parse URL-encoded bodies
+app.use(express.static("public")); // Serve static files from the 'public' directory
+app.use(cookieParser()); // To parse cookies from incoming requests
+
 const API_BASE_PATH = "/chat-app/api";
 
 // Register routes

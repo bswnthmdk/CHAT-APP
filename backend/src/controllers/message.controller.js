@@ -1,7 +1,9 @@
 // Save messages into the DB and display them
 // Get the list of all the users having chat with the logged-in user
+import mongoose from "mongoose";
 import { Message } from "../models/message.model.js";
 import User from "../models/user.model.js";
+import { getReceiverSocketId, io } from "../socket/socket.js";
 
 export const getUser = async (req, res) => {
   try {
@@ -84,6 +86,7 @@ export const sendMessages = async (req, res) => {
   try {
     // Recieve message data
     const { receiverId, text, image } = req.body;
+    const senderId = req.user._id;
 
     // Validate message data
     if (!receiverId || (!text && !image)) {
@@ -92,14 +95,38 @@ export const sendMessages = async (req, res) => {
         .json({ success: false, message: "Message data incomplete" });
     }
 
+    // Validate recieverId
+    if (!mongoose.Types.ObjectId.isValid(receiverId)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid receiverId" });
+    }
+
     // Create new message document
     const newMessage = new Message({
-      senderId: req.user._id,
+      senderId,
       receiverId,
       text,
       image,
     });
     await newMessage.save();
+
+    // Emit the new message to the receiver if they are online
+    try {
+      const receiverSocketId = getReceiverSocketId(String(receiverId));
+      if (receiverSocketId) {
+        io.to(receiverSocketId).emit("newMessage", newMessage.toObject());
+      }
+      // Emit acknowledgement/back-to-sender (useful if you want to update UI immediately)
+      // const senderSocketId = getReceiverSocketId(String(senderId));
+      // if (senderSocketId && io) {
+      //   io.to(senderSocketId).emit("messageSent", {
+      //     ...newMessage.toObject(),
+      //   });
+      // }
+    } catch (emitError) {
+      console.log("Socket emit error: ", emitError);
+    }
 
     // Return success response
     return res.status(200).json({

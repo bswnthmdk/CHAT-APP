@@ -2,8 +2,9 @@ import { Server } from "socket.io";
 import http from "http";
 import app from "../app.js";
 
-const server = http.createServer(app);
+const server = http.createServer(app); // Create HTTP server using the Express app
 
+// Initialize Socket.io server
 const io = new Server(server, {
   cors: {
     origin: process.env.CORS_ORIGIN || "http://localhost:5173",
