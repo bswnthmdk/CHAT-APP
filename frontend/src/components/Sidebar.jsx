@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Search, Menu, MessageSquare, LogOut } from "lucide-react";
 import assets from "../assets/assets.js";
-import useGetConversations from "../hooks/useGetConversations";
+import useGetUsers from "../hooks/useGetUsers"; // your hook name
 import { useSocket } from "../context/SocketContext";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -9,37 +9,53 @@ import { useNavigate } from "react-router-dom";
 function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [showMenu, setShowMenu] = useState(false);
-  const { loading, conversations } = useGetConversations();
-  const { onlineUsers } = useSocket();
-  const { logout } = useAuth();
+
+  // hook should return { users, loading, error } — adapt if yours differs
+  const { users = [], loading } = useGetUsers();
+  const { onlineUsers = [] } = useSocket();
+  const { logout, currentUser } = useAuth();
   const navigate = useNavigate();
 
-  // Filter users based on search query
-  const filteredUsers = conversations.filter((user) =>
-    user.fullName.toLowerCase().includes(searchQuery.toLowerCase())
+  // normalize online set (strings)
+  const onlineSet = useMemo(
+    () => new Set(onlineUsers.map((id) => String(id))),
+    [onlineUsers]
   );
+
+  // safe filter: normalize name fields and protect against undefined
+  const filteredUsers = useMemo(() => {
+    const q = (searchQuery || "").trim().toLowerCase();
+    if (!q) return users;
+
+    return users.filter((u) => {
+      const name =
+        (u.fullName && String(u.fullName)) ||
+        (u.fullname && String(u.fullname)) ||
+        (u.username && String(u.username)) ||
+        "";
+      return (
+        name.toLowerCase().includes(q) ||
+        (u.email || "").toLowerCase().includes(q)
+      );
+    });
+  }, [searchQuery, users]);
 
   const handleLogout = () => {
     logout();
     navigate("/login");
   };
 
-  // Check if user is online
-  const isUserOnline = (userId) => {
-    return onlineUsers.includes(userId);
-  };
+  const isUserOnline = (userId) => onlineSet.has(String(userId));
 
   return (
     <div className="w-full md:w-80 h-screen bg-white/90 backdrop-blur-sm border-r border-gray-200 flex flex-col">
       {/* Header */}
       <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-between mb-4">
-          {/* Logo & Name */}
           <div className="flex items-center gap-2">
             <img src={assets.logo_icon} alt="Logo" className="w-10 h-10" />
             <h1 className="text-xl font-bold text-gray-800">QuickChat</h1>
           </div>
-          {/* Menu button */}
           <button
             onClick={() => setShowMenu(!showMenu)}
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -68,51 +84,55 @@ function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
           </div>
         ) : filteredUsers.length > 0 ? (
-          filteredUsers.map((user) => (
-            <div
-              key={user._id}
-              onClick={() => onSelectChat(user)}
-              className={`p-4 border-b border-gray-100 cursor-pointer transition-all hover:bg-gray-50 ${
-                selectedChatId === user._id
-                  ? "bg-purple-50 border-l-4 border-l-purple-500"
-                  : ""
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className="relative">
-                  <img
-                    src={
-                      user.profilePic ||
-                      `https://api.dicebear.com/7.x/avataaars/svg?seed=${user._id}`
-                    }
-                    alt={user.fullName}
-                    className="w-12 h-12 rounded-full object-cover"
-                  />
-                  {/* Online indicator */}
-                  {isUserOnline(user._id) && (
-                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
+          filteredUsers.map((user) => {
+            const uid = String(user._id || user.id || "");
+            const displayName =
+              user.fullName || user.fullname || user.username || "Unnamed";
+            return (
+              <div
+                key={uid}
+                onClick={() => onSelectChat(user)}
+                className={`p-4 border-b border-gray-100 cursor-pointer transition-all hover:bg-gray-50 ${
+                  String(selectedChatId) === uid
+                    ? "bg-purple-50 border-l-4 border-l-purple-500"
+                    : ""
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="relative">
+                    <img
+                      src={
+                        user.profilePic ||
+                        `https://api.dicebear.com/7.x/avataaars/svg?seed=${uid}`
+                      }
+                      alt={displayName}
+                      className="w-12 h-12 rounded-full object-cover"
+                    />
+                    {isUserOnline(uid) && (
+                      <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></div>
+                    )}
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold text-gray-800 truncate">
+                      {displayName}
+                    </h3>
+                    <p className="text-sm text-gray-500 truncate">
+                      {user.bio || "Hey there! I'm using QuickChat"}
+                    </p>
+                  </div>
+
+                  {isUserOnline(uid) && (
+                    <div className="flex flex-col items-end gap-1">
+                      <span className="text-xs text-green-500 font-medium">
+                        Online
+                      </span>
+                    </div>
                   )}
                 </div>
-                {/* Fullname & Bio */}
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-gray-800 truncate">
-                    {user.fullName}
-                  </h3>
-                  <p className="text-sm text-gray-500 truncate">
-                    {user.bio || "Hey there! I'm using QuickChat"}
-                  </p>
-                </div>
-                {/* Online status text */}
-                {isUserOnline(user._id) && (
-                  <div className="flex flex-col items-end gap-1">
-                    <span className="text-xs text-green-500 font-medium">
-                      Online
-                    </span>
-                  </div>
-                )}
               </div>
-            </div>
-          ))
+            );
+          })
         ) : (
           <div className="flex flex-col items-center justify-center h-full text-gray-400">
             <MessageSquare className="w-16 h-16 mb-2" />

@@ -12,7 +12,8 @@ function LoginPage() {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
-    fullName: "",
+    fullname: "",
+    username: "",
   });
   const navigate = useNavigate();
   const { login, signup } = useAuth();
@@ -29,13 +30,19 @@ function LoginPage() {
         result = await login(formData.email, formData.password);
       } else {
         // Signup
-        if (!formData.fullName.trim()) {
+        if (!formData.fullname.trim()) {
           setError("Full name is required");
           setLoading(false);
           return;
         }
+        if (!formData.username.trim()) {
+          setError("Username is required");
+          setLoading(false);
+          return;
+        }
         result = await signup(
-          formData.fullName,
+          formData.fullname,
+          formData.username,
           formData.email,
           formData.password
         );
@@ -128,10 +135,26 @@ function LoginPage() {
                 </label>
                 <input
                   type="text"
-                  name="fullName"
-                  value={formData.fullName}
+                  name="fullname"
+                  value={formData.fullname}
                   onChange={handleChange}
                   placeholder="Enter your full name"
+                  required={!isLogin}
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                />
+              </div>
+            )}
+            {!isLogin && (
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Username
+                </label>
+                <input
+                  type="text"
+                  name="username"
+                  value={formData.username}
+                  onChange={handleChange}
+                  placeholder="Choose a username"
                   required={!isLogin}
                   className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                 />

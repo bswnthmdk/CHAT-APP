@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
 import { io } from "socket.io-client";
 
@@ -13,45 +13,62 @@ export const useSocket = () => {
 };
 
 export const SocketContextProvider = ({ children }) => {
-  const [socket, setSocket] = useState(null);
+  const socketRef = useRef(null); // useRef for stable socket instance
   const [onlineUsers, setOnlineUsers] = useState([]);
   const { currentUser } = useAuth();
 
   useEffect(() => {
-    if (currentUser) {
-      // Connect to Socket.IO server
-      const socketInstance = io(
-        import.meta.env.VITE_SOCKET_URL || "http://localhost:8000",
-        {
-          query: {
-            userId: currentUser._id,
-          },
-        }
-      );
-
-      setSocket(socketInstance);
-
-      // Listen for online users
-      socketInstance.on("getOnlineUsers", (users) => {
-        setOnlineUsers(users);
-      });
-
-      // Cleanup on unmount
-      return () => {
-        socketInstance.close();
-        setSocket(null);
-      };
-    } else {
-      // Disconnect socket if user logs out
-      if (socket) {
-        socket.close();
-        setSocket(null);
+    // if no user -> ensure socket closed
+    if (!currentUser) {
+      if (socketRef.current) {
+        socketRef.current.off(); // remove all listeners
+        socketRef.current.disconnect(); // disconnect cleanly
+        socketRef.current = null;
       }
+      return;
     }
+
+    // build URL and options
+    const url = import.meta.env.VITE_SOCKET_URL || "http://localhost:8000";
+    const options = {
+      // prefer auth over query; include token if you have one
+      auth: { userId: currentUser._id /*, token: currentUser.token?*/ },
+      // connection options (tweak as needed)
+      reconnectionAttempts: 5,
+      transports: ["websocket"],
+    };
+
+    // create socket if not already created
+    if (!socketRef.current) {
+      socketRef.current = io(url, options);
+    }
+
+    const socket = socketRef.current;
+
+    const handleOnlineUsers = (users) => setOnlineUsers(users);
+
+    socket.on("connect", () => {
+      console.log("socket connected", socket.id);
+    });
+
+    socket.on("getOnlineUsers", handleOnlineUsers);
+
+    socket.on("disconnect", (reason) => {
+      console.log("socket disconnected:", reason);
+    });
+
+    // cleanup when currentUser changes or component unmounts
+    return () => {
+      socket.off("getOnlineUsers", handleOnlineUsers);
+      // don't call off() for connect/disconnect if you want global logs, but safe to remove
+      // if you're done with the socket entirely, disconnect:
+      // socket.disconnect();
+    };
   }, [currentUser]);
 
+  // expose the socket instance via ref.current
   const value = {
-    socket,
+    socket: socketRef.current,
     onlineUsers,
   };
 

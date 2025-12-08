@@ -1,4 +1,7 @@
+import mongoose from "mongoose";
 import User from "../models/user.model.js";
+import Message from "../models/message.model.js";
+
 export const signupUser = async (req, res) => {
   try {
     const { fullname, username, email, password } = req.body;
@@ -109,6 +112,108 @@ export const loginUser = async (req, res) => {
     return res.status(400).json({
       success: false,
       message: "Internal server error during login",
+    });
+  }
+};
+export const getAllUsers = async (req, res) => {
+  try {
+    if (!req.user || !req.user._id) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const userId = req.user._id;
+    const userOid = userId;
+
+    // 1) Find unique chat partner IDs (same as your pipeline but ensure ObjectId used)
+    const chatPartners = await Message.aggregate([
+      {
+        $match: {
+          $or: [{ senderId: userOid }, { receiverId: userOid }],
+        },
+      },
+      {
+        $project: {
+          other: {
+            $cond: [
+              { $eq: ["$senderId", userOid] },
+              "$receiverId",
+              "$senderId",
+            ],
+          },
+          // optionally keep timestamp for sorting later:
+          createdAt: 1,
+        },
+      },
+      {
+        $group: {
+          _id: "$other",
+        },
+      },
+      {
+        $replaceRoot: { newRoot: { userId: "$_id" } },
+      },
+    ]);
+
+    const userIds = chatPartners.map((p) => p.userId) || [];
+
+    // If no partners, return consistent empty array
+    if (userIds.length === 0) {
+      return res.status(200).json({
+        success: true,
+        message: "No chat partners found",
+        usersList: [],
+      });
+    }
+
+    // 2) Fetch user details (exclude sensitive fields)
+    const usersList = await User.find({ _id: { $in: userIds } })
+      .select("-password -refreshToken")
+      .lean(); // .lean() returns plain objects which is cleaner to mutate
+
+    // 3) Compute unseen counts in one aggregation (avoids N+1)
+    const unseenAgg = await Message.aggregate([
+      {
+        $match: {
+          receiverId: userOid,
+          senderId: { $in: userIds },
+          seen: false,
+        },
+      },
+      {
+        $group: {
+          _id: "$senderId",
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    const unseenMap = unseenAgg.reduce((acc, cur) => {
+      acc[String(cur._id)] = cur.count;
+      return acc;
+    }, {});
+
+    // 4) (Optional) get last message and last message time for each partner in one aggregation.
+    // Skipping here for brevity; you can add if you want message previews & sort by latest.
+
+    // 5) Attach unseenMessages and return clean list
+    const resultList = usersList.map((u) => {
+      const idStr = String(u._id);
+      return {
+        ...u,
+        unseenMessages: unseenMap[idStr] || 0,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Successfully fetched list of chat partners",
+      usersList: resultList,
+    });
+  } catch (error) {
+    console.error("Error during fetching users list:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error during fetching users list",
     });
   }
 };

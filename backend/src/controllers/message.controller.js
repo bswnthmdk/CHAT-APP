@@ -1,85 +1,8 @@
 // Save messages into the DB and display them
 // Get the list of all the users having chat with the logged-in user
 import mongoose from "mongoose";
-import { Message } from "../models/message.model.js";
-import User from "../models/user.model.js";
+import Message from "../models/message.model.js";
 import { getReceiverSocketId, io } from "../socket/socket.js";
-
-export const getUser = async (req, res) => {
-  try {
-    const userId = req.user._id;
-
-    // Find all unique users who have chatted with the logged-in user
-    const chatPartners = await Message.aggregate([
-      {
-        // Step 1: Filter messages where the logged-in user is either the sender or receiver
-        $match: {
-          $or: [{ senderId: userId }, { receiverId: userId }],
-        },
-      },
-      {
-        // Step 2: For each message, determine the "other" user involved in the chat
-        // If I sent the message (senderId == userId), then the other user is the receiver
-        // Otherwise, if I received the message, the other user is the sender
-        $project: {
-          user: {
-            $cond: [
-              { $eq: ["$senderId", userId] }, // condition
-              "$receiverId", // value if true
-              "$senderId", // value if false
-            ],
-          },
-        },
-      },
-      {
-        // Step 3: Group all the messages into one set and collect all unique user IDs I have chatted with
-        // _id: null means we’re not grouping by sender or receiver — just making one combined group
-        $group: {
-          _id: null,
-          userIds: { $addToSet: "$user" }, // stores unique userIds only
-        },
-      },
-    ]);
-
-    // Extract userIds array
-    const userIds = chatPartners[0]?.userIds || []; // Default to empty array if no chat partners
-    if (userIds.length === 0) {
-      return res
-        .status(200)
-        .json({ success: true, message: "No chat partners found" });
-    }
-
-    // Fetch full user details except password & refreshToken
-    const usersList = await User.find({ _id: { $in: userIds } }).select(
-      "-password -refreshToken"
-    );
-
-    // Count unseen messages from each user and add field into usersList
-    await Promise.all(
-      usersList.map(async (user) => {
-        const unseenCount = await Message.countDocuments({
-          senderId: user._id,
-          receiverId: userId,
-          seen: false,
-        });
-        user._doc.unseenMessages = unseenCount; // Add unseenMessages field to each user document
-      })
-    );
-
-    // Send combined response
-    return res.status(200).json({
-      success: true,
-      message: "Successfully fetched list of chat partners",
-      usersList,
-    });
-  } catch (error) {
-    console.log("Error during fetching users list:", error);
-    res.status(500).json({
-      success: false,
-      message: "Internal server error during fetching users list",
-    });
-  }
-};
 
 // Sending messages means just creating new message documents in the DB
 export const sendMessages = async (req, res) => {

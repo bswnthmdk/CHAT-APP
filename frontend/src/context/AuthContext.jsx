@@ -5,9 +5,8 @@ const AuthContext = createContext();
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
+  if (!context)
     throw new Error("useAuth must be used within AuthContextProvider");
-  }
   return context;
 };
 
@@ -15,38 +14,53 @@ export const AuthContextProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Check if user is already logged in (check localStorage)
+  // initialize axios default to include token if stored
   useEffect(() => {
-    const checkAuth = async () => {
-      const user = localStorage.getItem("chat-user");
-      if (user) {
-        try {
-          setCurrentUser(JSON.parse(user));
-        } catch (error) {
-          console.error("Error parsing user data:", error);
-          localStorage.removeItem("chat-user");
+    const raw = localStorage.getItem("chat-user");
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        setCurrentUser(parsed.user || parsed); // handle different stored shapes
+        if (parsed.token) {
+          axios.defaults.headers.common[
+            "Authorization"
+          ] = `Bearer ${parsed.token}`;
         }
+      } catch (err) {
+        console.error("Error parsing user data:", err);
+        localStorage.removeItem("chat-user");
       }
-      setLoading(false);
-    };
-    checkAuth();
+    }
+    setLoading(false);
   }, []);
 
-  // Signup function
-  const signup = async (fullName, email, password) => {
+  // Signup (send fullname, username, email, password)
+  const signup = async (fullname, username, email, password) => {
     try {
       const response = await axios.post("/users/signup", {
-        fullName,
+        fullname,
+        username,
         email,
         password,
       });
 
-      if (response.data.success) {
-        const userData = response.data.data.user;
+      // backend returns { success, message, user }
+      if (response.data?.success) {
+        const userData = response.data.user;
+        // backend might not return token here; if it does include token, store it
+        const token = response.data.token || null;
+        const store = token ? { user: userData, token } : { user: userData };
+        localStorage.setItem("chat-user", JSON.stringify(store));
+        if (token)
+          axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
         setCurrentUser(userData);
-        localStorage.setItem("chat-user", JSON.stringify(userData));
         return { success: true };
       }
+
+      return {
+        success: false,
+        message: response.data?.message || "Signup failed",
+      };
     } catch (error) {
       console.error("Signup error:", error);
       return {
@@ -56,20 +70,30 @@ export const AuthContextProvider = ({ children }) => {
     }
   };
 
-  // Login function
-  const login = async (email, password) => {
+  // Login (send identifier, password)
+  const login = async (identifier, password) => {
     try {
       const response = await axios.post("/users/login", {
-        email,
+        identifier,
         password,
       });
 
-      if (response.data.success) {
-        const userData = response.data.data.user;
+      // backend returns { success, message, user, token } and sets cookies
+      if (response.data?.success) {
+        const userData = response.data.user;
+        const token = response.data.token || null;
+        const store = token ? { user: userData, token } : { user: userData };
+        localStorage.setItem("chat-user", JSON.stringify(store));
+        if (token)
+          axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
         setCurrentUser(userData);
-        localStorage.setItem("chat-user", JSON.stringify(userData));
         return { success: true };
       }
+
+      return {
+        success: false,
+        message: response.data?.message || "Login failed",
+      };
     } catch (error) {
       console.error("Login error:", error);
       return {
@@ -79,24 +103,33 @@ export const AuthContextProvider = ({ children }) => {
     }
   };
 
-  // Logout function
   const logout = () => {
     setCurrentUser(null);
     localStorage.removeItem("chat-user");
+    delete axios.defaults.headers.common["Authorization"];
+    // optionally call a backend logout endpoint that clears cookies
   };
 
-  // Update profile
   const updateProfile = async (profileData) => {
     try {
-      // You'll need to create this endpoint in backend
       const response = await axios.put("/users/update-profile", profileData);
-
-      if (response.data.success) {
-        const updatedUser = response.data.data.user;
+      if (response.data?.success) {
+        const updatedUser = response.data.user;
+        // keep token from localStorage if present
+        const raw = localStorage.getItem("chat-user");
+        let store = { user: updatedUser };
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.token) store.token = parsed.token;
+        }
+        localStorage.setItem("chat-user", JSON.stringify(store));
         setCurrentUser(updatedUser);
-        localStorage.setItem("chat-user", JSON.stringify(updatedUser));
         return { success: true };
       }
+      return {
+        success: false,
+        message: response.data?.message || "Update failed",
+      };
     } catch (error) {
       console.error("Update profile error:", error);
       return {
@@ -106,14 +139,11 @@ export const AuthContextProvider = ({ children }) => {
     }
   };
 
-  const value = {
-    currentUser,
-    loading,
-    signup,
-    login,
-    logout,
-    updateProfile,
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider
+      value={{ currentUser, loading, signup, login, logout, updateProfile }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 };
