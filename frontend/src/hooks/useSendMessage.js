@@ -12,13 +12,15 @@ const useSendMessage = () => {
     try {
       const response = await axios.post("/messages/send-messages", {
         receiverId,
-        ...messageData, // Can include text, image, etc.
+        ...messageData,
       });
 
       if (response.data.success) {
+        // DO NOT emit via socket here - backend already does it
+        // Just return the message
         return {
           success: true,
-          message: response.data.data.message,
+          message: response.data.newMessage,
         };
       }
     } catch (error) {

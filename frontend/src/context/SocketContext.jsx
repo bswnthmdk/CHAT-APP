@@ -13,13 +13,16 @@ export const useSocket = () => {
 };
 
 export const SocketContextProvider = ({ children }) => {
-  const socketRef = useRef(null); // useRef for stable socket instance
+  const socketRef = useRef(null);
   const [onlineUsers, setOnlineUsers] = useState([]);
   const { currentUser } = useAuth();
 
   useEffect(() => {
+    console.log("SocketContext useEffect triggered", { currentUser });
+
     // if no user -> ensure socket closed
     if (!currentUser) {
+      console.log("No current user, closing socket");
       if (socketRef.current) {
         socketRef.current.off(); // remove all listeners
         socketRef.current.disconnect(); // disconnect cleanly
@@ -28,19 +31,23 @@ export const SocketContextProvider = ({ children }) => {
       return;
     }
 
+    console.log("Setting up socket for user:", currentUser._id);
+
     // build URL and options
     const url = import.meta.env.VITE_SOCKET_URL || "http://localhost:8000";
     const options = {
-      // prefer auth over query; include token if you have one
-      auth: { userId: currentUser._id /*, token: currentUser.token?*/ },
-      // connection options (tweak as needed)
+      auth: { userId: currentUser._id },
       reconnectionAttempts: 5,
       transports: ["websocket"],
     };
 
-    // create socket if not already created
-    if (!socketRef.current) {
-      socketRef.current = io(url, options);
+    // create socket if not already created OR if disconnected
+    if (!socketRef.current || !socketRef.current.connected) {
+      if (socketRef.current) {
+        socketRef.current.connect();
+      } else {
+        socketRef.current = io(url, options);
+      }
     }
 
     const socket = socketRef.current;
@@ -60,9 +67,6 @@ export const SocketContextProvider = ({ children }) => {
     // cleanup when currentUser changes or component unmounts
     return () => {
       socket.off("getOnlineUsers", handleOnlineUsers);
-      // don't call off() for connect/disconnect if you want global logs, but safe to remove
-      // if you're done with the socket entirely, disconnect:
-      // socket.disconnect();
     };
   }, [currentUser]);
 

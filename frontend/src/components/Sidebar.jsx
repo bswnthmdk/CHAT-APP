@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { Search, Menu, MessageSquare, LogOut } from "lucide-react";
 import assets from "../assets/assets.js";
-import useGetUsers from "../hooks/useGetUsers"; // your hook name
+import useGetUsers from "../hooks/useGetUsers";
 import { useSocket } from "../context/SocketContext";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -29,7 +29,6 @@ function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
 
     return users.filter((u) => {
       const name =
-        (u.fullName && String(u.fullName)) ||
         (u.fullname && String(u.fullname)) ||
         (u.username && String(u.username)) ||
         "";
@@ -86,8 +85,7 @@ function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
         ) : filteredUsers.length > 0 ? (
           filteredUsers.map((user) => {
             const uid = String(user._id || user.id || "");
-            const displayName =
-              user.fullName || user.fullname || user.username || "Unnamed";
+            const displayName = user.fullname || user.username || "Unnamed";
             return (
               <div
                 key={uid}

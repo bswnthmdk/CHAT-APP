@@ -24,7 +24,7 @@ export const getReceiverSocketId = (receiverId) => {
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
 
-  const userId = socket.handshake.query.userId;
+  const userId = socket.handshake.auth.userId || socket.handshake.query.userId;
 
   if (userId && userId !== "undefined") {
     userSocketMap.set(userId, socket.id);
@@ -46,6 +46,21 @@ io.on("connection", (socket) => {
     const receiverSocketId = getReceiverSocketId(receiverId);
     if (receiverSocketId) {
       io.to(receiverSocketId).emit("userStopTyping", { senderId: userId });
+    }
+  });
+
+  socket.on("sendMessage", async (data) => {
+    const { receiverId, text, image } = data;
+    const receiverSocketId = getReceiverSocketId(receiverId);
+
+    if (receiverSocketId) {
+      io.to(receiverSocketId).emit("newMessage", {
+        senderId: userId,
+        receiverId,
+        text,
+        image,
+        createdAt: new Date(),
+      });
     }
   });
 

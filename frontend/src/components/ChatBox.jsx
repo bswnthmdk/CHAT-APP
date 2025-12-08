@@ -1,5 +1,13 @@
 import { useState, useRef, useEffect } from "react";
-import { Send, Smile, Phone, Video, MoreVertical, Image } from "lucide-react";
+import {
+  Send,
+  Smile,
+  Phone,
+  Video,
+  MoreVertical,
+  Image,
+  Loader,
+} from "lucide-react";
 import ProfileAndMedia from "./ProfileAndMedia";
 import useGetMessages from "../hooks/useGetMessages";
 import useSendMessage from "../hooks/useSendMessage";
@@ -8,12 +16,17 @@ import { useAuth } from "../context/AuthContext";
 import { useSocket } from "../context/SocketContext";
 
 function ChatBox({ selectedChat }) {
+  // State
   const [showProfileAndMedia, setShowProfileAndMedia] = useState(false);
   const [message, setMessage] = useState("");
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
+
+  // Refs
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
 
+  // Contexts & Hooks
   const { currentUser } = useAuth();
   const { onlineUsers } = useSocket();
   const { loading, messages, setMessages } = useGetMessages(selectedChat?._id);
@@ -22,6 +35,7 @@ function ChatBox({ selectedChat }) {
     selectedChat?._id
   );
 
+  // Auto-scroll to bottom
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -30,62 +44,135 @@ function ChatBox({ selectedChat }) {
     scrollToBottom();
   }, [messages]);
 
+  // Debug logs
+  useEffect(() => {
+    if (selectedChat) {
+      console.log("ChatBox mounted/updated:", {
+        selectedChatId: selectedChat._id,
+        messagesCount: messages.length,
+        loading,
+      });
+    }
+  }, [selectedChat, messages, loading]);
+
+  // Handle sending text message
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (message.trim() && selectedChat && !sendingMessage) {
-      const messageText = message.trim();
-      setMessage("");
-      emitStopTyping(selectedChat._id);
 
+    if (!message.trim() || !selectedChat || sendingMessage) {
+      return;
+    }
+
+    const messageText = message.trim();
+    setMessage("");
+    emitStopTyping(selectedChat._id);
+
+    try {
       const result = await sendMessage(selectedChat._id, { text: messageText });
+      console.log("Send message result:", result);
 
-      if (result.success) {
-        // Message will be added via socket listener in useGetMessages
-        // But for immediate feedback, we can add it optimistically
-        setMessages((prev) => [...prev, result.message]);
+      // DON'T ADD MESSAGE HERE - let socket handle it
+      // The backend emits to socket, and useGetMessages will catch it
+
+      if (!result?.success) {
+        // Only restore message on failure
+        setMessage(messageText);
+        console.error("Failed to send message");
       }
+    } catch (error) {
+      console.error("Error in handleSendMessage:", error);
+      setMessage(messageText);
     }
   };
 
+  // Handle image upload
   const handleImageUpload = async (e) => {
-    const file = e.target.files[0];
-    if (file && selectedChat) {
-      // Convert image to base64
-      const reader = new FileReader();
-      reader.onloadend = async () => {
-        const result = await sendMessage(selectedChat._id, {
-          image: reader.result,
-        });
+    const file = e.target.files?.[0];
+    if (!file || !selectedChat) return;
 
-        if (result.success) {
-          setMessages((prev) => [...prev, result.message]);
+    setImageUploading(true);
+
+    try {
+      const reader = new FileReader();
+
+      reader.onloadend = async () => {
+        try {
+          const result = await sendMessage(selectedChat._id, {
+            image: reader.result,
+          });
+
+          console.log("Image upload result:", result);
+
+          // DON'T ADD MESSAGE HERE - let socket handle it
+
+          if (!result?.success) {
+            console.error("Failed to send image");
+          }
+        } catch (error) {
+          console.error("Error sending image:", error);
+        } finally {
+          setImageUploading(false);
         }
       };
+
+      reader.onerror = () => {
+        console.error("FileReader error");
+        setImageUploading(false);
+      };
+
       reader.readAsDataURL(file);
+    } catch (error) {
+      console.error("Error in handleImageUpload:", error);
+      setImageUploading(false);
+    }
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
     }
   };
 
+  // Handle typing
   const handleTyping = (e) => {
-    setMessage(e.target.value);
-    if (selectedChat && e.target.value.trim()) {
+    const value = e.target.value;
+    setMessage(value);
+
+    if (!selectedChat) return;
+
+    if (value.trim()) {
       emitTyping(selectedChat._id);
     } else {
       emitStopTyping(selectedChat._id);
     }
   };
 
+  // Handle emoji click
+  const handleEmojiClick = (emoji) => {
+    setMessage((prev) => prev + emoji);
+    setShowEmojiPicker(false);
+  };
+
+  // Format time
   const formatTime = (timestamp) => {
-    const date = new Date(timestamp);
-    return date.toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    if (!timestamp) return "";
+    try {
+      const date = new Date(timestamp);
+      return date.toLocaleTimeString("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch (error) {
+      console.error("Error formatting time:", error);
+      return "";
+    }
   };
 
+  // Check if user is online
   const isUserOnline = (userId) => {
-    return onlineUsers.includes(userId);
+    if (!userId || !Array.isArray(onlineUsers)) return false;
+    return onlineUsers.includes(String(userId));
   };
 
+  // Empty state
   if (!selectedChat) {
     return (
       <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-purple-50 to-blue-50">
@@ -120,7 +207,7 @@ function ChatBox({ selectedChat }) {
                     selectedChat.profilePic ||
                     `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedChat._id}`
                   }
-                  alt={selectedChat.fullName}
+                  alt={selectedChat.fullname || selectedChat.fullName || "User"}
                   className="w-12 h-12 rounded-full object-cover"
                 />
                 {isUserOnline(selectedChat._id) && (
@@ -129,7 +216,9 @@ function ChatBox({ selectedChat }) {
               </div>
               <div>
                 <h2 className="font-semibold text-gray-800">
-                  {selectedChat.fullName}
+                  {selectedChat.fullname ||
+                    selectedChat.fullName ||
+                    "Unknown User"}
                 </h2>
                 {isTyping ? (
                   <p className="text-sm text-purple-500">typing...</p>
@@ -171,11 +260,15 @@ function ChatBox({ selectedChat }) {
               <p>No messages yet. Start the conversation!</p>
             </div>
           ) : (
-            messages.map((msg) => {
-              const isSender = msg.senderId === currentUser._id;
+            messages.map((msg, index) => {
+              if (!msg) return null;
+
+              const isSender = msg.senderId === currentUser?._id;
+              const messageKey = msg._id || `msg-${index}-${msg.createdAt}`;
+
               return (
                 <div
-                  key={msg._id}
+                  key={messageKey}
                   className={`flex ${
                     isSender ? "justify-end" : "justify-start"
                   }`}
@@ -188,8 +281,8 @@ function ChatBox({ selectedChat }) {
                     <img
                       src={
                         isSender
-                          ? currentUser.profilePic ||
-                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser._id}`
+                          ? currentUser?.profilePic ||
+                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?._id}`
                           : selectedChat.profilePic ||
                             `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedChat._id}`
                       }
@@ -205,7 +298,7 @@ function ChatBox({ selectedChat }) {
                               : "bg-white text-gray-800 rounded-tl-none shadow-sm"
                           }`}
                         >
-                          <p className="text-sm">{msg.text}</p>
+                          <p className="text-sm break-words">{msg.text}</p>
                         </div>
                       )}
                       {msg.image && (
@@ -214,6 +307,10 @@ function ChatBox({ selectedChat }) {
                             src={msg.image}
                             alt="Sent"
                             className="rounded-lg max-w-xs h-auto shadow-md"
+                            onError={(e) => {
+                              console.error("Image load error:", msg.image);
+                              e.target.style.display = "none";
+                            }}
                           />
                         </div>
                       )}
@@ -235,42 +332,60 @@ function ChatBox({ selectedChat }) {
 
         {/* Input */}
         <div className="bg-white/90 backdrop-blur-sm border-t border-gray-200 p-4">
-          <div className="flex items-center gap-2">
+          <form
+            onSubmit={handleSendMessage}
+            className="flex items-center gap-2"
+          >
             <button
+              type="button"
               onClick={() => setShowEmojiPicker(!showEmojiPicker)}
               className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
             >
               <Smile className="w-5 h-5 text-gray-600" />
             </button>
+
             <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              disabled={imageUploading}
+              className="p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
             >
-              <Image className="w-5 h-5 text-gray-600" />
+              {imageUploading ? (
+                <Loader className="w-5 h-5 text-gray-600 animate-spin" />
+              ) : (
+                <Image className="w-5 h-5 text-gray-600" />
+              )}
             </button>
+
             <input
               ref={fileInputRef}
               type="file"
               accept="image/*"
               onChange={handleImageUpload}
               className="hidden"
+              disabled={imageUploading}
             />
+
             <input
               type="text"
               placeholder="Type a message..."
               value={message}
               onChange={handleTyping}
-              onKeyPress={(e) => e.key === "Enter" && handleSendMessage(e)}
               className="flex-1 px-4 py-2.5 bg-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
+
             <button
-              onClick={handleSendMessage}
+              type="submit"
               disabled={!message.trim() || sendingMessage}
               className="p-2.5 bg-purple-500 hover:bg-purple-600 disabled:bg-gray-300 disabled:cursor-not-allowed rounded-lg transition-colors"
             >
-              <Send className="w-5 h-5 text-white" />
+              {sendingMessage ? (
+                <Loader className="w-5 h-5 text-white animate-spin" />
+              ) : (
+                <Send className="w-5 h-5 text-white" />
+              )}
             </button>
-          </div>
+          </form>
 
           {/* Emoji Picker */}
           {showEmojiPicker && (
@@ -297,10 +412,8 @@ function ChatBox({ selectedChat }) {
                 ].map((emoji) => (
                   <button
                     key={emoji}
-                    onClick={() => {
-                      setMessage(message + emoji);
-                      setShowEmojiPicker(false);
-                    }}
+                    type="button"
+                    onClick={() => handleEmojiClick(emoji)}
                     className="text-2xl hover:bg-gray-100 rounded p-1 transition-colors"
                   >
                     {emoji}

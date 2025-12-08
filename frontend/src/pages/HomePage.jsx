@@ -3,16 +3,16 @@ import { Menu } from "lucide-react";
 import ChatBox from "../components/ChatBox";
 import Sidebar from "../components/Sidebar";
 import ProfileSettings from "./ProfileSettings.jsx";
+import ErrorBoundary from "../components/ErrorBoundary.jsx";
 
 function HomePage() {
-  const [selectedChat, setSelectedChat] = useState(null); // for storing selected chat
-  const [showProfile, setShowProfile] = useState(false); // for showing profile page
-  const [showLeftSidebar, setShowLeftSidebar] = useState(false); // for mobile view
+  const [selectedChat, setSelectedChat] = useState(null);
+  const [showProfile, setShowProfile] = useState(false);
+  const [showLeftSidebar, setShowLeftSidebar] = useState(false);
 
-  // function for selecting a chat
   const handleSelectChat = (user) => {
-    setSelectedChat(user); // selects the chat of a user
-    setShowLeftSidebar(false); // close left sidebar on mobile after selecting a chat
+    setSelectedChat(user);
+    setShowLeftSidebar(false);
   };
 
   return (
@@ -25,7 +25,7 @@ function HomePage() {
         <Menu className="w-6 h-6 text-gray-600" />
       </button>
 
-      {/* Left Sidebar - Mobile Overlay */}
+      {/* Mobile Overlay */}
       {showLeftSidebar && (
         <div
           className="fixed inset-0 bg-black/50 z-30 md:hidden"
@@ -36,12 +36,14 @@ function HomePage() {
       {/* Left Sidebar */}
       <div
         className={`
-      fixed md:relative z-40
-      transition-transform duration-300
-      ${
-        showLeftSidebar ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-      }
-    `}
+          fixed md:relative z-40
+          transition-transform duration-300
+          ${
+            showLeftSidebar
+              ? "translate-x-0"
+              : "-translate-x-full md:translate-x-0"
+          }
+        `}
       >
         <Sidebar
           onSelectChat={handleSelectChat}
@@ -50,8 +52,10 @@ function HomePage() {
         />
       </div>
 
-      {/* Chat Box */}
-      <ChatBox selectedChat={selectedChat} />
+      {/* Chat Box with Error Boundary */}
+      <ErrorBoundary>
+        <ChatBox selectedChat={selectedChat} />
+      </ErrorBoundary>
 
       {/* Profile Page Overlay */}
       {showProfile && (
