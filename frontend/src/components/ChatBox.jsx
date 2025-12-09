@@ -71,10 +71,17 @@ function ChatBox({ selectedChat }) {
       const result = await sendMessage(selectedChat._id, { text: messageText });
       console.log("Send message result:", result);
 
-      // DON'T ADD MESSAGE HERE - let socket handle it
-      // The backend emits to socket, and useGetMessages will catch it
-
-      if (!result?.success) {
+      // For sender, add message immediately (optimistic update)
+      if (result?.success && result?.message) {
+        setMessages((prev) => {
+          // Check if message already exists (from socket)
+          const exists = prev.some((msg) => msg._id === result.message._id);
+          if (!exists) {
+            return [...prev, result.message];
+          }
+          return prev;
+        });
+      } else if (!result?.success) {
         // Only restore message on failure
         setMessage(messageText);
         console.error("Failed to send message");
@@ -103,9 +110,16 @@ function ChatBox({ selectedChat }) {
 
           console.log("Image upload result:", result);
 
-          // DON'T ADD MESSAGE HERE - let socket handle it
-
-          if (!result?.success) {
+          // For sender, add message immediately
+          if (result?.success && result?.message) {
+            setMessages((prev) => {
+              const exists = prev.some((msg) => msg._id === result.message._id);
+              if (!exists) {
+                return [...prev, result.message];
+              }
+              return prev;
+            });
+          } else if (!result?.success) {
             console.error("Failed to send image");
           }
         } catch (error) {
