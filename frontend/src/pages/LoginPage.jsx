@@ -1,14 +1,14 @@
 import { useState } from "react";
+import axios from "../api/axios";
 import { Mail, Lock, Eye, EyeOff, AlertCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { loginUser, signupUser, clearError } from "../store/slices/authSlice";
 import assets from "../assets/assets";
-import { useAuth } from "../context/AuthContext";
 
 function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -16,47 +16,79 @@ function LoginPage() {
     username: "",
   });
   const navigate = useNavigate();
-  const { login, signup } = useAuth();
+  const dispatch = useAppDispatch();
+  const { loading, error } = useAppSelector((state) => state.auth);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    setLoading(true);
 
-    try {
-      let result;
-      if (isLogin) {
-        // Login
-        result = await login(formData.email, formData.password);
-      } else {
-        // Signup
-        if (!formData.fullname.trim()) {
-          setError("Full name is required");
-          setLoading(false);
-          return;
-        }
-        if (!formData.username.trim()) {
-          setError("Username is required");
-          setLoading(false);
-          return;
-        }
-        result = await signup(
-          formData.fullname,
-          formData.username,
-          formData.email,
-          formData.password
-        );
-      }
+    if (isLogin) {
+      // Login
+      const result = await dispatch(
+        loginUser({
+          identifier: formData.email,
+          password: formData.password,
+        })
+      );
 
-      if (result.success) {
+      if (result.type === loginUser.fulfilled.type) {
         navigate("/");
-      } else {
-        setError(result.message || "Authentication failed");
       }
+    } else {
+      // Signup
+      if (!formData.fullname.trim()) {
+        dispatch(clearError());
+        return;
+      }
+      if (!formData.username.trim()) {
+        dispatch(clearError());
+        return;
+      }
+
+      const result = await dispatch(
+        signupUser({
+          fullname: formData.fullname,
+          username: formData.username,
+          email: formData.email,
+          password: formData.password,
+        })
+      );
+
+      if (result.type === signupUser.fulfilled.type) {
+        navigate("/");
+      }
+    }
+  };
+
+  // Forgot password modal state & handlers
+  const [showForgot, setShowForgot] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotMessage, setForgotMessage] = useState("");
+  const [forgotError, setForgotError] = useState("");
+
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    setForgotLoading(true);
+    setForgotMessage("");
+    setForgotError("");
+    try {
+      const res = await axios.post("/users/forgot-password", {
+        email: forgotEmail,
+      });
+      if (res?.data)
+        setForgotMessage(
+          res.data.message ||
+            "If the email exists, we've sent reset instructions."
+        );
+      else
+        setForgotMessage("If the email exists, we've sent reset instructions.");
     } catch (err) {
-      setError("Something went wrong. Please try again.");
+      setForgotError(
+        err?.response?.data?.message || "Failed to request password reset."
+      );
     } finally {
-      setLoading(false);
+      setForgotLoading(false);
     }
   };
 
@@ -66,7 +98,7 @@ function LoginPage() {
       [e.target.name]: e.target.value,
     });
     // Clear error when user starts typing
-    if (error) setError("");
+    if (error) dispatch(clearError());
   };
 
   return (
@@ -101,7 +133,7 @@ function LoginPage() {
             <button
               onClick={() => {
                 setIsLogin(true);
-                setError("");
+                dispatch(clearError());
               }}
               className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
                 isLogin
@@ -114,7 +146,7 @@ function LoginPage() {
             <button
               onClick={() => {
                 setIsLogin(false);
-                setError("");
+                dispatch(clearError());
               }}
               className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
                 !isLogin
@@ -223,6 +255,10 @@ function LoginPage() {
                 </label>
                 <button
                   type="button"
+                  onClick={() => {
+                    setShowForgot(true);
+                    setForgotEmail(formData.email || "");
+                  }}
                   className="text-sm text-purple-500 hover:text-purple-600 font-medium"
                 >
                   Forgot Password?
@@ -284,6 +320,66 @@ function LoginPage() {
             </button>
           </div>
         </div>
+
+        {/* Forgot Password Modal */}
+        {showForgot && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+              <h3 className="text-lg font-semibold mb-3">Reset Password</h3>
+              <p className="text-sm text-gray-500 mb-4">
+                Enter your email address and we'll send password reset
+                instructions if the account exists.
+              </p>
+
+              {forgotMessage && (
+                <div className="mb-3 p-3 bg-green-50 border border-green-200 rounded text-green-700 text-sm">
+                  {forgotMessage}
+                </div>
+              )}
+              {forgotError && (
+                <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
+                  {forgotError}
+                </div>
+              )}
+
+              <form onSubmit={handleForgotSubmit} className="space-y-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowForgot(false);
+                      setForgotError("");
+                      setForgotMessage("");
+                    }}
+                    className="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={forgotLoading}
+                    className="px-4 py-2 rounded-lg bg-purple-500 text-white hover:bg-purple-600 disabled:opacity-50"
+                  >
+                    {forgotLoading ? "Sending..." : "Send Reset Link"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* Footer */}
         <p className="text-center text-sm text-gray-500 mt-6">

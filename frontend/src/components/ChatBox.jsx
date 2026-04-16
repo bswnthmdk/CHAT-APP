@@ -8,12 +8,24 @@ import {
   Image,
   Loader,
 } from "lucide-react";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import {
+  fetchMessages,
+  sendMessage,
+  setMessages,
+} from "../store/slices/messagesSlice";
+import {
+  setActiveChat,
+  setTypingStatus,
+  clearTypingStatus,
+} from "../store/slices/chatSlice";
+import {
+  emitTyping,
+  emitStopTyping,
+  onSocketEvent,
+  offSocketEvent,
+} from "../services/socketService";
 import ProfileAndMedia from "./ProfileAndMedia";
-import useGetMessages from "../hooks/useGetMessages";
-import useSendMessage from "../hooks/useSendMessage";
-import useTypingIndicator from "../hooks/useTypingIndicator";
-import { useAuth } from "../context/AuthContext";
-import { useSocket } from "../context/SocketContext";
 
 function ChatBox({ selectedChat }) {
   // State
@@ -26,14 +38,15 @@ function ChatBox({ selectedChat }) {
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  // Contexts & Hooks
-  const { currentUser } = useAuth();
-  const { onlineUsers } = useSocket();
-  const { loading, messages, setMessages } = useGetMessages(selectedChat?._id);
-  const { sendMessage, loading: sendingMessage } = useSendMessage();
-  const { isTyping, emitTyping, emitStopTyping } = useTypingIndicator(
-    selectedChat?._id
+  // Redux
+  const dispatch = useAppDispatch();
+  const { user } = useAppSelector((state) => state.auth);
+  const { list: messages } = useAppSelector((state) => state.messages);
+  const { loading: messagesLoading } = useAppSelector(
+    (state) => state.messages
   );
+  const { onlineUsers } = useAppSelector((state) => state.users);
+  const { isTyping } = useAppSelector((state) => state.chat);
 
   // Auto-scroll to bottom
   const scrollToBottom = () => {
@@ -44,22 +57,19 @@ function ChatBox({ selectedChat }) {
     scrollToBottom();
   }, [messages]);
 
-  // Debug logs
+  // Fetch messages when selectedChat changes
   useEffect(() => {
-    if (selectedChat) {
-      console.log("ChatBox mounted/updated:", {
-        selectedChatId: selectedChat._id,
-        messagesCount: messages.length,
-        loading,
-      });
+    if (selectedChat?._id) {
+      dispatch(setActiveChat(selectedChat));
+      dispatch(fetchMessages(selectedChat._id));
     }
-  }, [selectedChat, messages, loading]);
+  }, [selectedChat, dispatch]);
 
   // Handle sending text message
   const handleSendMessage = async (e) => {
     e.preventDefault();
 
-    if (!message.trim() || !selectedChat || sendingMessage) {
+    if (!message.trim() || !selectedChat) {
       return;
     }
 
@@ -68,21 +78,14 @@ function ChatBox({ selectedChat }) {
     emitStopTyping(selectedChat._id);
 
     try {
-      const result = await sendMessage(selectedChat._id, { text: messageText });
-      console.log("Send message result:", result);
+      const result = await dispatch(
+        sendMessage({ receiverId: selectedChat._id, text: messageText })
+      );
 
-      // For sender, add message immediately (optimistic update)
-      if (result?.success && result?.message) {
-        setMessages((prev) => {
-          // Check if message already exists (from socket)
-          const exists = prev.some((msg) => msg._id === result.message._id);
-          if (!exists) {
-            return [...prev, result.message];
-          }
-          return prev;
-        });
-      } else if (!result?.success) {
-        // Only restore message on failure
+      if (result.type === sendMessage.fulfilled.type) {
+        console.log("Message sent successfully");
+      } else {
+        // Restore message on failure
         setMessage(messageText);
         console.error("Failed to send message");
       }
@@ -104,22 +107,11 @@ function ChatBox({ selectedChat }) {
 
       reader.onloadend = async () => {
         try {
-          const result = await sendMessage(selectedChat._id, {
-            image: reader.result,
-          });
+          const result = await dispatch(
+            sendMessage({ receiverId: selectedChat._id, image: reader.result })
+          );
 
-          console.log("Image upload result:", result);
-
-          // For sender, add message immediately
-          if (result?.success && result?.message) {
-            setMessages((prev) => {
-              const exists = prev.some((msg) => msg._id === result.message._id);
-              if (!exists) {
-                return [...prev, result.message];
-              }
-              return prev;
-            });
-          } else if (!result?.success) {
+          if (result.type === sendMessage.rejected.type) {
             console.error("Failed to send image");
           }
         } catch (error) {
@@ -265,7 +257,7 @@ function ChatBox({ selectedChat }) {
 
         {/* Messages */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {loading ? (
+          {messagesLoading ? (
             <div className="flex items-center justify-center h-full">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
             </div>
@@ -277,7 +269,7 @@ function ChatBox({ selectedChat }) {
             messages.map((msg, index) => {
               if (!msg) return null;
 
-              const isSender = msg.senderId === currentUser?._id;
+              const isSender = msg.senderId === user?._id;
               const messageKey = msg._id || `msg-${index}-${msg.createdAt}`;
 
               return (
@@ -295,8 +287,8 @@ function ChatBox({ selectedChat }) {
                     <img
                       src={
                         isSender
-                          ? currentUser?.profilePic ||
-                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?._id}`
+                          ? user?.profilePic ||
+                            `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?._id}`
                           : selectedChat.profilePic ||
                             `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedChat._id}`
                       }
@@ -390,10 +382,10 @@ function ChatBox({ selectedChat }) {
 
             <button
               type="submit"
-              disabled={!message.trim() || sendingMessage}
+              disabled={!message.trim() || imageUploading}
               className="p-2.5 bg-purple-500 hover:bg-purple-600 disabled:bg-gray-300 disabled:cursor-not-allowed rounded-lg transition-colors"
             >
-              {sendingMessage ? (
+              {imageUploading ? (
                 <Loader className="w-5 h-5 text-white animate-spin" />
               ) : (
                 <Send className="w-5 h-5 text-white" />

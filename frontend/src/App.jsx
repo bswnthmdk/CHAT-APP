@@ -1,12 +1,37 @@
+import { useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
+import { useAppDispatch, useAppSelector } from "./store/hooks";
+import { initializeAuth } from "./store/slices/authSlice";
+import { initializeSocket, disconnectSocket } from "./services/socketService";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import ProfileSettings from "./pages/ProfileSettings";
-import { useAuth } from "./context/AuthContext";
 import "./App.css";
 
 const App = () => {
-  const { currentUser, loading } = useAuth();
+  const dispatch = useAppDispatch();
+  const { user, loading, isAuthenticated } = useAppSelector(
+    (state) => state.auth
+  );
+
+  // Initialize auth and socket on mount
+  useEffect(() => {
+    dispatch(initializeAuth());
+  }, [dispatch]);
+
+  // Initialize socket when user logs in
+  useEffect(() => {
+    if (isAuthenticated && user?._id) {
+      console.log("Initializing socket for user:", user._id);
+      initializeSocket(user._id);
+    }
+
+    return () => {
+      if (!isAuthenticated) {
+        disconnectSocket();
+      }
+    };
+  }, [isAuthenticated, user]);
 
   // Show loading state while checking authentication
   if (loading) {
@@ -21,15 +46,17 @@ const App = () => {
     <Routes>
       <Route
         path="/"
-        element={currentUser ? <HomePage /> : <Navigate to="/login" />}
+        element={isAuthenticated ? <HomePage /> : <Navigate to="/login" />}
       />
       <Route
         path="/login"
-        element={!currentUser ? <LoginPage /> : <Navigate to="/" />}
+        element={!isAuthenticated ? <LoginPage /> : <Navigate to="/" />}
       />
       <Route
         path="/profile"
-        element={currentUser ? <ProfileSettings /> : <Navigate to="/login" />}
+        element={
+          isAuthenticated ? <ProfileSettings /> : <Navigate to="/login" />
+        }
       />
     </Routes>
   );

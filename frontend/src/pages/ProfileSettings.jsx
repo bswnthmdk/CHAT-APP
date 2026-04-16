@@ -9,17 +9,24 @@ import {
   Lock,
   Palette,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { updateProfile } from "../store/slices/authSlice";
 
 function ProfileSettings({ onClose }) {
-  const { currentUser, updateProfile } = useAuth();
+  const dispatch = useAppDispatch();
+  const {
+    user,
+    loading,
+    error: authError,
+  } = useAppSelector((state) => state.auth);
+
   const [profileData, setProfileData] = useState({
-    fullName: currentUser?.fullName || "",
-    email: currentUser?.email || "",
-    bio: currentUser?.bio || "Hi Everyone, I am Using QuickChat",
+    fullname: user?.fullname || user?.fullName || "",
+    email: user?.email || "",
+    bio: user?.bio || "Hi Everyone, I am Using QuickChat",
     profilePic:
-      currentUser?.profilePic ||
-      `https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?._id}`,
+      user?.profilePic ||
+      `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?._id}`,
   });
 
   const [isEditing, setIsEditing] = useState(false);
@@ -41,14 +48,14 @@ function ProfileSettings({ onClose }) {
     setError("");
     setSuccess("");
 
-    const result = await updateProfile(profileData);
+    const result = await dispatch(updateProfile(profileData));
 
-    if (result.success) {
+    if (result.type === updateProfile.fulfilled.type) {
       setSuccess("Profile updated successfully!");
       setIsEditing(false);
       setTimeout(() => setSuccess(""), 3000);
     } else {
-      setError(result.message || "Failed to update profile");
+      setError(result.payload || "Failed to update profile");
     }
 
     setSaving(false);
@@ -127,7 +134,7 @@ function ProfileSettings({ onClose }) {
                 </div>
                 <div className="text-center md:text-left mb-4 md:mb-0">
                   <h2 className="text-2xl font-bold text-gray-800">
-                    {profileData.fullName}
+                    {profileData.fullname}
                   </h2>
                   <p className="text-gray-500">{profileData.email}</p>
                 </div>
@@ -135,10 +142,10 @@ function ProfileSettings({ onClose }) {
 
               <button
                 onClick={() => (isEditing ? handleSave() : setIsEditing(true))}
-                disabled={saving}
+                disabled={saving || loading}
                 className="flex items-center gap-2 px-6 py-2.5 bg-purple-500 hover:bg-purple-600 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {saving ? (
+                {saving || loading ? (
                   <>
                     <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
                     Saving...
@@ -163,8 +170,8 @@ function ProfileSettings({ onClose }) {
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                   <input
                     type="text"
-                    name="fullName"
-                    value={profileData.fullName}
+                    name="fullname"
+                    value={profileData.fullname}
                     onChange={handleChange}
                     disabled={!isEditing}
                     className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-60"

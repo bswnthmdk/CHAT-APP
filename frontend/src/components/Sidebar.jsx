@@ -1,20 +1,26 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Search, Menu, MessageSquare, LogOut } from "lucide-react";
-import assets from "../assets/assets.js";
-import useGetUsers from "../hooks/useGetUsers";
-import { useSocket } from "../context/SocketContext";
-import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { logout } from "../store/slices/authSlice";
+import { fetchConversations } from "../store/slices/chatSlice";
+import { disconnectSocket } from "../services/socketService";
+import assets from "../assets/assets.js";
 
 function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [showMenu, setShowMenu] = useState(false);
 
-  // hook should return { users, loading, error } — adapt if yours differs
-  const { users = [], loading } = useGetUsers();
-  const { onlineUsers = [] } = useSocket();
-  const { logout, currentUser } = useAuth();
+  const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const { conversations, loading } = useAppSelector((state) => state.chat);
+  const { onlineUsers } = useAppSelector((state) => state.users);
+  const { user } = useAppSelector((state) => state.auth);
+
+  // Fetch conversations on mount
+  useEffect(() => {
+    dispatch(fetchConversations());
+  }, [dispatch]);
 
   // normalize online set (strings)
   const onlineSet = useMemo(
@@ -25,9 +31,9 @@ function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
   // safe filter: normalize name fields and protect against undefined
   const filteredUsers = useMemo(() => {
     const q = (searchQuery || "").trim().toLowerCase();
-    if (!q) return users;
+    if (!q) return conversations;
 
-    return users.filter((u) => {
+    return conversations.filter((u) => {
       const name =
         (u.fullname && String(u.fullname)) ||
         (u.username && String(u.username)) ||
@@ -37,10 +43,11 @@ function Sidebar({ onSelectChat, selectedChatId, onShowProfile }) {
         (u.email || "").toLowerCase().includes(q)
       );
     });
-  }, [searchQuery, users]);
+  }, [searchQuery, conversations]);
 
   const handleLogout = () => {
-    logout();
+    dispatch(logout());
+    disconnectSocket();
     navigate("/login");
   };
 
