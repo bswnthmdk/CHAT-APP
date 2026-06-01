@@ -1,0 +1,43 @@
+config:
+  target: "http://localhost:8000"
+  phases:
+    - duration: 30
+      arrivalRate: 2
+      name: "Warm up"
+    - duration: 60
+      arrivalRate: 10
+      name: "Normal load"
+    - duration: 30
+      arrivalRate: 25
+      name: "Stress test"
+    - duration: 30
+      arrivalRate: 200
+      name: "Breaking point test"
+  # ✅ FIXED — socketio block belongs inside config
+  engines:
+    socketio:
+      auth:
+        userId: "loadtest-{{ $uuid }}"
+
+scenarios:
+  - name: "Simulate a chatting user"
+    engine: socketio
+    flow:
+      # ✅ REMOVED — no need to manually emit connection
+      - think: 2
+      - emit:
+          channel: "typing"
+          data:
+            receiverId: "69026a45012f920bc2e54c21"
+      - think: 3
+      - emit:
+          channel: "stopTyping"
+          data:
+            receiverId: "69026a45012f920bc2e54c21"
+      - think: 10
+      - emit:
+          channel: "sendMessage"
+          data:
+            receiverId: "69026a45012f920bc2e54c21"
+            text: "Load test message"
+      - think: 5

@@ -1,0 +1,12 @@
+{
+  "name": "load-testing",
+  "version": "1.0.0",
+  "scripts": {
+    "test:socket": "node -e \"require('dotenv').config()\" && artillery run socket-load-test.yml",
+    "test:save": "node -e \"require('dotenv').config()\" && artillery run --output report.json socket-load-test.yml"
+  },
+  "devDependencies": {
+    "artillery": "latest",
+    "dotenv": "^17.4.2"
+  }
+}

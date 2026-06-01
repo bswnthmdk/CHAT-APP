@@ -2,9 +2,8 @@ import { Server } from "socket.io";
 import http from "http";
 import app from "../app.js";
 
-const server = http.createServer(app); // Create HTTP server using the Express app
+const server = http.createServer(app);
 
-// Initialize Socket.io server
 const io = new Server(server, {
   cors: {
     origin: process.env.CORS_ORIGIN || "http://localhost:5173",
@@ -13,29 +12,36 @@ const io = new Server(server, {
   },
 });
 
-// Store online users: userId -> socketId
 const userSocketMap = new Map();
 
-// Helper function to get socket ID for a user
 export const getReceiverSocketId = (receiverId) => {
   return userSocketMap.get(receiverId);
 };
 
 io.on("connection", (socket) => {
-  console.log("User connected:", socket.id);
-
   const userId = socket.handshake.auth.userId || socket.handshake.query.userId;
 
-  if (userId && userId !== "undefined") {
-    userSocketMap.set(userId, socket.id);
-    console.log(`User ${userId} mapped to socket ${socket.id}`);
-
-    // Emit online users to all connected clients
-    io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
+  // ✅ CHANGE 1 — Guard against missing userId early
+  if (!userId || userId === "undefined") {
+    console.warn(
+      `[SOCKET] Connection rejected — no userId provided. Socket: ${socket.id}`,
+    );
+    socket.disconnect(true); // disconnect immediately, don't waste resources
+    return;
   }
 
-  // Listen for typing events
+  // ✅ CHANGE 2 — Better connection log with total count
+  userSocketMap.set(userId, socket.id);
+  console.log(
+    `[SOCKET] Connected — userId: ${userId} | socketId: ${socket.id} | Total online: ${userSocketMap.size}`,
+  );
+
+  io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
+
   socket.on("typing", ({ receiverId }) => {
+    // ✅ CHANGE 3 — Guard against missing receiverId
+    if (!receiverId) return;
+
     const receiverSocketId = getReceiverSocketId(receiverId);
     if (receiverSocketId) {
       io.to(receiverSocketId).emit("userTyping", { senderId: userId });
@@ -43,6 +49,9 @@ io.on("connection", (socket) => {
   });
 
   socket.on("stopTyping", ({ receiverId }) => {
+    // ✅ CHANGE 3 — Same guard
+    if (!receiverId) return;
+
     const receiverSocketId = getReceiverSocketId(receiverId);
     if (receiverSocketId) {
       io.to(receiverSocketId).emit("userStopTyping", { senderId: userId });
@@ -50,9 +59,15 @@ io.on("connection", (socket) => {
   });
 
   socket.on("sendMessage", async (data) => {
-    const { receiverId, text, image } = data;
-    const receiverSocketId = getReceiverSocketId(receiverId);
+    // ✅ CHANGE 4 — Guard against malformed data
+    if (!data || !data.receiverId) return;
 
+    const { receiverId, text, image } = data;
+
+    // ✅ CHANGE 5 — Must have either text or image
+    if (!text && !image) return;
+
+    const receiverSocketId = getReceiverSocketId(receiverId);
     if (receiverSocketId) {
       io.to(receiverSocketId).emit("newMessage", {
         senderId: userId,
@@ -64,16 +79,29 @@ io.on("connection", (socket) => {
     }
   });
 
-  // Handle disconnection
-  socket.on("disconnect", () => {
-    console.log("User disconnected:", socket.id);
+  socket.on("disconnect", (reason) => {
+    // ✅ CHANGE 6 — Log disconnect reason, useful during load testing
+    console.log(
+      `[SOCKET] Disconnected — userId: ${userId} | reason: ${reason} | Total online: ${userSocketMap.size - 1}`,
+    );
 
-    if (userId) {
-      userSocketMap.delete(userId);
-      // Emit updated online users list
-      io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
-    }
+    userSocketMap.delete(userId);
+    io.emit("getOnlineUsers", Array.from(userSocketMap.keys()));
+  });
+
+  // ✅ CHANGE 7 — Catch socket errors so one bad client doesn't crash others
+  socket.on("error", (err) => {
+    console.error(`[SOCKET] Error from userId: ${userId} | ${err.message}`);
   });
 });
+
+// ✅ CHANGE 8 — Memory monitor, helpful during load test
+// Remove this after testing is done
+setInterval(() => {
+  const mb = process.memoryUsage().heapUsed / 1024 / 1024;
+  console.log(
+    `[MEMORY] Heap: ${mb.toFixed(2)} MB | Online users: ${userSocketMap.size}`,
+  );
+}, 5000);
 
 export { app, io, server };

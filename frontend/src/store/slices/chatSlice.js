@@ -9,18 +9,23 @@ export const fetchConversations = createAsyncThunk(
       const response = await axios.get("/users/get-all-users");
 
       if (response.data.success) {
-        return response.data.data?.users || response.data.users || [];
+        return (
+          response.data.data?.users ||
+          response.data.usersList ||
+          response.data.users ||
+          []
+        );
       }
 
       return rejectWithValue(
-        response.data?.message || "Failed to fetch conversations"
+        response.data?.message || "Failed to fetch conversations",
       );
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.message || "Failed to fetch conversations"
+        error.response?.data?.message || "Failed to fetch conversations",
       );
     }
-  }
+  },
 );
 
 const chatSlice = createSlice({
